@@ -1,22 +1,20 @@
 # ChronoGraph — Temporal GraphRAG for Enterprise Forensics
 
-**Organization:** Infotact Solutions  
-**Domain:** Generative AI  
-**Project Duration:** 14 December 2026 – 14 January 2027  
 
 ## Overview
 
 ChronoGraph is a Generative AI-powered enterprise forensic investigation platform that combines **Temporal Knowledge Graphs (Neo4j)**, **Graph Retrieval-Augmented Generation (GraphRAG)**, and **Large Language Models** to analyze enterprise records, preserve historical entity and relationship changes, and answer time-aware natural-language investigation queries backed by traceable source evidence.
 
-## Current Status — Phase 1 (Foundation)
+## Current Status — Phase 2 (Temporal Knowledge Graph & Synthetic Dataset)
 
 - Monorepo structure initialized (`frontend/`, `backend/`, `data/`, `docs/`, `scripts/`).
-- FastAPI backend scaffolded with structured configuration, logging, centralized JSON error handling, and `GET /api/health`.
-- React + TypeScript + Vite + Tailwind CSS application shell implemented with responsive sidebar, top navbar, reusable UI states (`LoadingState`, `ErrorMessage`, `EmptyState`, `StatCard`), and 8 routed views.
-- Local development MVP runs without authentication enabled (explicitly marked in the UI and `/api/health`).
-- Environment template (`.env.example`) and container definitions (`docker-compose.yml`, backend & frontend `Dockerfile`) prepared.
+- FastAPI backend configured with Neo4j driver (`Neo4jConnectionManager`), schema constraints/indexes (`docs/database-schema.md`), and UTC temporal normalization (`valid_from`, `valid_to`, `event_time`, `recorded_at`).
+- Implemented `GraphRepository` with strictly parameterized Cypher queries for non-destructive historical relationships, point-in-time reconstruction, filtered subgraphs, entity histories, and chronological timelines.
+- Exposed `/api/health`, `/api/dashboard/stats`, `/api/dashboard/activity`, `/api/entities`, `/api/graph`, and `/api/timeline` endpoints.
+- Added explicitly labeled synthetic enterprise forensic dataset (`data/sample/synthetic_enterprise_dataset.json`) with 12 employees, 4 departments, 3 projects, 4 source documents, 8 timestamped events, sample verification questions (`data/sample/sample_questions.json`), and an idempotent seeder (`scripts/seed_neo4j.py`).
+- React + TypeScript + Vite + Tailwind CSS dashboard wired to live `/api/health`, `/api/dashboard/stats`, and `/api/dashboard/activity`.
 
-> **Pending Phases:** Neo4j temporal schema & synthetic dataset (Phase 2), document ingestion & entity/relationship extraction (Phase 3), temporal reasoning (Phase 4), GraphRAG + LLM synthesis (Phase 5), full interactive frontend views (Phase 6), end-to-end QA (Phase 7), and final packaging (Phase 8).
+> **Pending Phases:** Document ingestion & entity/relationship extraction (Phase 3), temporal comparison reasoning service (Phase 4), GraphRAG + LLM synthesis (Phase 5), full interactive frontend views (Phase 6), end-to-end QA (Phase 7), and final packaging (Phase 8).
 
 ## Project Architecture
 
@@ -56,11 +54,23 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Backend endpoints in Phase 1:
+Backend endpoints:
 - Health check: `http://localhost:8000/api/health`
 - Interactive API docs (Swagger UI): `http://localhost:8000/api/docs`
+- Dashboard stats & activity: `/api/dashboard/stats`, `/api/dashboard/activity`
+- Entities, Graph & Timeline: `/api/entities`, `/api/graph`, `/api/timeline`
 
-### 3. Frontend Setup (React + Vite)
+### 3. Neo4j Database & Synthetic Dataset Setup (Phase 2)
+
+Ensure Neo4j is running (e.g., `docker compose up -d neo4j` or Neo4j Desktop) and `.env` has `NEO4J_URI`, `NEO4J_USERNAME`, and `NEO4J_PASSWORD` set. Then apply constraints/indexes and load the synthetic dataset:
+
+```powershell
+.\backend\.venv\Scripts\python.exe scripts\seed_neo4j.py --reset
+```
+
+See [docs/database-schema.md](docs/database-schema.md) for the full temporal schema specification.
+
+### 4. Frontend Setup (React + Vite)
 
 In a separate terminal:
 
@@ -72,12 +82,12 @@ npm run dev
 
 Frontend runs at `http://localhost:5173` and proxies `/api/*` requests to `http://localhost:8000`.
 
-### 4. Running Tests
+### 5. Running Tests
 
-Backend tests:
+Backend unit tests (and integration tests when Neo4j is running):
 ```powershell
 cd backend
-.\.venv\Scripts\python.exe -m pytest
+.\.venv\Scripts\python.exe -m pytest -v
 ```
 
 Frontend tests and production build check:
@@ -87,7 +97,7 @@ npm test
 npm run build
 ```
 
-### 5. Docker Compose (Optional Local Stack)
+### 6. Docker Compose (Optional Local Stack)
 
 ```powershell
 docker compose up --build

@@ -1,0 +1,63 @@
+{
+  "is_synthetic": true,
+  "description": "Synthetic verification questions and expected ground-truth answers for ChronoGraph temporal GraphRAG evaluation.",
+  "questions": [
+    {
+      "id": "q_01",
+      "question": "Which department did Employee A belong to in February 2026?",
+      "target_time_utc": "2026-02-15T00:00:00Z",
+      "expected_answer": "Finance Department (as Financial Analyst, valid from 2026-01-10T00:00:00Z until 2026-03-01T00:00:00Z).",
+      "expected_entities": ["emp_01", "dept_finance"],
+      "expected_documents": ["doc_hr_ledger_2026"]
+    },
+    {
+      "id": "q_02",
+      "question": "Which employees were assigned to Project Alpha in April 2026?",
+      "target_time_utc": "2026-04-15T00:00:00Z",
+      "expected_answer": "Employee A (Aarav Mehta), Employee C (Rohan Kulkarni), and Employee I (Siddharth Joshi) were assigned to Project Alpha in April 2026, while Employee B (Priya Nair) managed the project.",
+      "expected_entities": ["proj_alpha", "emp_01", "emp_02", "emp_03", "emp_09"],
+      "expected_documents": ["doc_project_roster_2026"]
+    },
+    {
+      "id": "q_03",
+      "question": "Who managed Project Alpha in June 2026?",
+      "target_time_utc": "2026-06-15T00:00:00Z",
+      "expected_answer": "Employee A (Aarav Mehta) managed Project Alpha starting 2026-06-01T00:00:00Z, succeeding Employee B (Priya Nair).",
+      "expected_entities": ["proj_alpha", "emp_01"],
+      "expected_documents": ["doc_exec_change_memos_2026"]
+    },
+    {
+      "id": "q_04",
+      "question": "What changes occurred in Employee A's role between January and June 2026?",
+      "start_time_utc": "2026-01-01T00:00:00Z",
+      "end_time_utc": "2026-06-30T23:59:59Z",
+      "expected_answer": "Employee A started as Financial Analyst in Finance (Jan 10), transferred to IT as Systems Integration Specialist (Mar 1), joined Project Alpha as Contributor (Apr 5), and became Project Lead managing Project Alpha (Jun 1).",
+      "expected_entities": ["emp_01", "dept_finance", "dept_it", "proj_alpha"],
+      "expected_documents": ["doc_hr_ledger_2026", "doc_project_roster_2026", "doc_exec_change_memos_2026"]
+    },
+    {
+      "id": "q_05",
+      "question": "What events occurred between March 2026 and June 2026?",
+      "start_time_utc": "2026-03-01T00:00:00Z",
+      "end_time_utc": "2026-06-30T23:59:59Z",
+      "expected_answer": "evt_004 (Employee A transferred to IT, Mar 1), evt_005 (Project Alpha April staffing expansion, Apr 5), evt_006 (Employee F transferred to Product Engineering, May 1), evt_007 (Employee A promoted to Project Alpha Lead, Jun 1).",
+      "expected_entities": ["emp_01", "emp_06", "proj_alpha", "dept_it", "dept_engineering"],
+      "expected_documents": ["doc_hr_ledger_2026", "doc_project_roster_2026", "doc_exec_change_memos_2026"]
+    },
+    {
+      "id": "q_06",
+      "question": "Which documents support Employee A's Project Alpha leadership transition?",
+      "expected_answer": "doc_project_roster_2026 (April Contributor assignment) and doc_exec_change_memos_2026 (June 1 promotion to Project Lead).",
+      "expected_entities": ["emp_01", "proj_alpha"],
+      "expected_documents": ["doc_project_roster_2026", "doc_exec_change_memos_2026"]
+    },
+    {
+      "id": "q_07",
+      "question": "What was the state of Employee A's department and project assignments on 2026-04-15?",
+      "target_time_utc": "2026-04-15T00:00:00Z",
+      "expected_answer": "On 2026-04-15 UTC, Employee A worked in the IT Department (Systems Integration Specialist) and was assigned to Project Alpha as a Contributor.",
+      "expected_entities": ["emp_01", "dept_it", "proj_alpha"],
+      "expected_documents": ["doc_hr_ledger_2026", "doc_project_roster_2026"]
+    }
+  ]
+}

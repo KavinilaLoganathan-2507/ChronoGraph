@@ -1,18 +1,28 @@
 import {
   Activity,
   Bot,
+  Clock,
   Database,
   FileText,
   GitBranch,
   Network,
   Server,
 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingState } from '../components/common/LoadingState';
 import { StatCard } from '../components/common/StatCard';
 import type { LayoutOutletContext } from '../layouts/MainLayout';
+import {
+  fetchDashboardActivity,
+  fetchDashboardStats,
+} from '../services/dashboardService';
+import type {
+  ActivityItem,
+  DashboardStatsResponse,
+} from '../types/dashboard';
 import type { ComponentState } from '../types/health';
 
 function statusBadgeClasses(state: ComponentState): string {
@@ -31,6 +41,30 @@ function statusBadgeClasses(state: ComponentState): string {
 export function DashboardPage() {
   const { health, healthLoading, healthError, refreshHealth } =
     useOutletContext<LayoutOutletContext>();
+  const [stats, setStats] = useState<DashboardStatsResponse | null>(null);
+  const [activity, setActivity] = useState<ActivityItem[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    async function loadDashboardData() {
+      try {
+        const [statsRes, activityRes] = await Promise.all([
+          fetchDashboardStats(),
+          fetchDashboardActivity(8),
+        ]);
+        if (active) {
+          setStats(statsRes);
+          setActivity(activityRes.items);
+        }
+      } catch {
+        // Backend connectivity errors are surfaced via the health check panel
+      }
+    }
+    void loadDashboardData();
+    return () => {
+      active = false;
+    };
+  }, [health?.timestamp_utc]);
 
   return (
     <div className="space-y-6">
@@ -38,29 +72,33 @@ export function DashboardPage() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <StatCard
             label="Documents Processed"
-            value={0}
-            helperText="Awaiting ingestion pipeline (Phase 3)"
+            value={stats?.documents_processed ?? 0}
+            helperText={
+              stats?.neo4j_status === 'healthy'
+                ? 'Source documents indexed in Neo4j'
+                : 'Connect Neo4j to view stored documents'
+            }
             icon={<FileText className="h-5 w-5" />}
             accent="blue"
           />
           <StatCard
             label="Entities Extracted"
-            value={0}
-            helperText="No enterprise records indexed yet"
+            value={stats?.entities_extracted ?? 0}
+            helperText="Employees, departments, projects & systems"
             icon={<Network className="h-5 w-5" />}
             accent="cyan"
           />
           <StatCard
             label="Temporal Relationships"
-            value={0}
+            value={stats?.relationships_created ?? 0}
             helperText="Historical edges preserved in Neo4j"
             icon={<GitBranch className="h-5 w-5" />}
             accent="violet"
           />
           <StatCard
-            label="Investigations Run"
-            value={0}
-            helperText="GraphRAG queries available in Phase 5"
+            label="Events Identified"
+            value={stats?.events_identified ?? 0}
+            helperText="Timestamped UTC forensic events"
             icon={<Activity className="h-5 w-5" />}
             accent="emerald"
           />
@@ -153,11 +191,38 @@ export function DashboardPage() {
       </section>
 
       <section aria-label="Recent investigation activity">
-        <EmptyState
-          badge="Phase 1 Foundation Ready"
-          title="No enterprise records or investigations yet"
-          description="ChronoGraph's application shell and FastAPI health telemetry are online. Upload enterprise PDF, CSV, JSON, or TXT records once Phase 2 (Neo4j) and Phase 3 (Ingestion Pipeline) are enabled."
-        />
+        {activity.length > 0 ? (
+          <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+              Recent Temporal Graph Events
+            </h2>
+            <ul className="mt-4 divide-y divide-slate-800/80">
+              {activity.map((item) => (
+                <li
+                  key={item.id}
+                  className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div>
+                    <p className="text-sm font-medium text-slate-100">
+                      {item.title}
+                    </p>
+                    <p className="text-xs text-slate-400">{item.description}</p>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-xs text-cyan-400">
+                    <Clock className="h-3.5 w-3.5" />
+                    <span>{item.event_time ?? 'N/A'}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <EmptyState
+            badge="Phase 2 Database Ready"
+            title="No enterprise records in Neo4j yet"
+            description="Configure and start Neo4j, then run scripts/seed_neo4j.py to load the synthetic enterprise forensic dataset."
+          />
+        )}
       </section>
     </div>
   );
