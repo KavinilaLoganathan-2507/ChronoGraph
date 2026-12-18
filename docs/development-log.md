@@ -23,3 +23,16 @@
 - Created explicitly labeled synthetic enterprise dataset (`data/sample/synthetic_enterprise_dataset.json`, 12 employees, 4 departments, 3 projects, 4 documents, 8 UTC events) and 7 verification questions (`data/sample/sample_questions.json`), plus idempotent seeder (`scripts/seed_neo4j.py`).
 - Exposed live `/api/dashboard/stats`, `/api/dashboard/activity`, `/api/entities`, `/api/entities/{entity_id}`, `/api/graph`, `/api/graph/neighborhood/{entity_id}`, `/api/timeline`, and `/api/timeline/entity/{entity_id}` endpoints and wired live Neo4j counts into the React Dashboard.
 - Added unit tests for UTC parsing, schema validation, dataset constraints, repository Cypher queries, and FastAPI endpoints, plus an `@pytest.mark.integration` live Neo4j verification test.
+
+## 2026-12-18 — Phase 3: Document Ingestion & Extraction Pipeline
+
+### Completed
+- Installed `python-multipart`, `pymupdf`, and `pandas` in `backend/.venv`.
+- Implemented format-specific parsers (`backend/app/ingestion/parsers.py`) supporting PDF (PyMuPDF), CSV (Pandas), JSON, and TXT, plus text cleaning and overlapping chunking (`backend/app/ingestion/cleaner.py`).
+- Implemented temporal normalization (`backend/app/extraction/temporal_normalizer.py`) separating explicit event/validity UTC timestamps from `recorded_at` and flagging missing dates.
+- Built conservative entity deduplication (`backend/app/extraction/entity_resolver.py`), deterministic structured & narrative extractors (`backend/app/extraction/deterministic_extractor.py`), optional structured JSON LLM extraction hook (`backend/app/extraction/llm_extractor.py`), and conflict/temporal validation (`backend/app/extraction/validator.py`).
+- Implemented private file storage (`DocumentStore`), 10-stage `IngestionPipeline`, and Document Management endpoints (`POST /api/documents/upload`, `GET /api/documents`, `GET /api/documents/{id}`, `POST /api/documents/{id}/process`, `DELETE /api/documents/{id}`).
+- Added Phase 3 unit & API tests (`test_document_parsers.py`, `test_extraction_and_temporal.py`, `test_phase3_api.py`).
+
+### Pending Next
+- Phase 4: Temporal reasoning service (historical comparisons, role/department change detection, project membership history).

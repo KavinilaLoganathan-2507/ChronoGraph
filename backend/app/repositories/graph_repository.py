@@ -149,6 +149,33 @@ class GraphRepository:
             {"rel_id": rel_id, "valid_to": valid_to_iso},
         )
 
+    def close_superseded_relationships(
+        self,
+        source_id: str,
+        rel_type: str,
+        new_target_id: str,
+        effective_from: str,
+    ) -> None:
+        """Set valid_to on older open-ended relationships when superseded by a later state."""
+        validated_type = validate_relationship_type(rel_type)
+        effective_iso = parse_utc_datetime(effective_from).isoformat().replace("+00:00", "Z")
+        query = f"""
+        MATCH (src:Entity {{id: $source_id}})-[r:{validated_type}]->(tgt:Entity)
+        WHERE tgt.id <> $new_target_id
+          AND r.valid_to IS NULL
+          AND r.valid_from IS NOT NULL
+          AND r.valid_from < datetime($effective_from)
+        SET r.valid_to = datetime($effective_from)
+        """
+        self._manager.execute_write(
+            query,
+            {
+                "source_id": source_id,
+                "new_target_id": new_target_id,
+                "effective_from": effective_iso,
+            },
+        )
+
     def upsert_event(self, event: Dict[str, Any]) -> None:
         """Insert or update an Event node and connect participating entities & evidence document."""
         event_time = parse_utc_datetime(event["event_time"]).isoformat().replace("+00:00", "Z")
