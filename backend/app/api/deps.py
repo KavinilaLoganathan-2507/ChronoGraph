@@ -7,6 +7,7 @@ from app.graph.connection import Neo4jConnectionManager, get_neo4j_manager
 from app.repositories.graph_repository import GraphRepository
 from app.services.document_store import DocumentStore
 from app.services.ingestion_pipeline import IngestionPipeline
+from app.temporal.reasoning_service import TemporalReasoningService
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -16,6 +17,13 @@ def get_graph_repository(
 ) -> GraphRepository:
     """FastAPI dependency returning a GraphRepository bound to the Neo4j manager."""
     return GraphRepository(manager)
+
+
+def get_temporal_reasoning_service(
+    repository: GraphRepository = Depends(get_graph_repository),
+) -> TemporalReasoningService:
+    """FastAPI dependency returning a TemporalReasoningService."""
+    return TemporalReasoningService(repository)
 
 
 @lru_cache
