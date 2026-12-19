@@ -35,4 +35,13 @@
 - Added Phase 3 unit & API tests (`test_document_parsers.py`, `test_extraction_and_temporal.py`, `test_phase3_api.py`).
 
 ### Pending Next
-- Phase 4: Temporal reasoning service (historical comparisons, role/department change detection, project membership history).
+- Phase 5: GraphRAG retrieval engine (question understanding, entity/temporal intent extraction, evidence assembly, LLM answer generation).
+
+## 2026-12-19 — Phase 4: Temporal Reasoning Service & Historical Comparisons
+
+### Completed
+- Added `get_relationships_in_range` and `get_facts_recorded_in_range` parameterized Cypher queries to `GraphRepository` (`backend/app/repositories/graph_repository.py`), distinguishing real-world validity (`valid_from`, `valid_to`), event occurrence (`event_time`), and ingestion time (`recorded_at`).
+- Defined temporal reasoning Pydantic response models (`backend/app/schemas/temporal.py`).
+- Implemented `TemporalReasoningService` (`backend/app/temporal/reasoning_service.py`) supporting point-in-time state snapshots, before-and-after period comparisons, department/role transition detection, project membership history, and recorded-time auditing without inferring unsupported changes.
+- Exposed `/api/temporal/entity/{entity_id}/state`, `/api/temporal/entity/{entity_id}/compare`, `/api/temporal/entity/{entity_id}/history`, `/api/temporal/entity/{entity_id}/recorded`, and `/api/temporal/project/{project_id}/membership` (`backend/app/api/routes/temporal.py`).
+- Added temporal correctness and API test suites (`test_temporal_reasoning.py`, `test_phase4_api.py`).
