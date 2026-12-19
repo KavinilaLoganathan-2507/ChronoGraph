@@ -35,7 +35,17 @@
 - Added Phase 3 unit & API tests (`test_document_parsers.py`, `test_extraction_and_temporal.py`, `test_phase3_api.py`).
 
 ### Pending Next
-- Phase 5: GraphRAG retrieval engine (question understanding, entity/temporal intent extraction, evidence assembly, LLM answer generation).
+- Phase 6: Interactive Frontend Modules (Documents Manager, Knowledge Graph Explorer with React Flow, Investigation Workspace, Timeline Explorer, Evidence Viewer).
+
+## 2026-12-19 — Phase 5: GraphRAG Retrieval Engine & Grounded LLM Generation
+
+### Completed
+- Defined GraphRAG investigation, temporal intent, and evidence schemas (`backend/app/schemas/investigation.py`).
+- Implemented configurable LLM provider abstraction (`backend/app/llm/provider.py`, `backend/app/llm/prompts.py`) supporting OpenAI, Anthropic, and Gemini with strict JSON schema validation, citation verification, and a zero-hallucination deterministic grounded fallback (`DeterministicGroundedProvider`).
+- Implemented question understanding, conservative entity matching, temporal intent extraction, and ambiguity detection (`backend/app/retrieval/question_analyzer.py`), plus optional TF-IDF semantic chunk retrieval (`backend/app/retrieval/semantic_retriever.py`).
+- Built `GraphRAGEngine` (`backend/app/retrieval/graphrag_engine.py`) and `InvestigationStore` (`backend/app/services/investigation_store.py`) executing parameterized temporal retrieval without ever running raw LLM-generated Cypher.
+- Exposed `POST /api/investigations/query`, `GET /api/investigations`, and `GET /api/investigations/{investigation_id}` (`backend/app/api/routes/investigations.py`), and wired real `investigations_count` into `/api/dashboard/stats`.
+- Added unit and API tests (`test_graphrag_engine.py`, `test_llm_provider.py`, `test_phase5_api.py`).
 
 ## 2026-12-19 — Phase 4: Temporal Reasoning Service & Historical Comparisons
 

@@ -28,13 +28,13 @@ async def health_check(
 
     llm_status = (
         ComponentStatus(
-            status="pending_integration",
-            detail=f"Provider '{settings.llm_provider}' configured ({settings.llm_model}); LLM pipeline starts in Phase 5.",
+            status="healthy",
+            detail=f"Provider '{settings.llm_provider}' ({settings.llm_model}) configured with grounded fallback.",
         )
         if settings.is_llm_configured
         else ComponentStatus(
             status="not_configured",
-            detail=f"Provider '{settings.llm_provider}' API key not set (Phase 5 pending).",
+            detail=f"Provider '{settings.llm_provider}' API key not set; deterministic grounded GraphRAG synthesis active.",
         )
     )
 

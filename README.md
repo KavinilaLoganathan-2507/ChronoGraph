@@ -5,18 +5,19 @@
 
 ChronoGraph is a Generative AI-powered enterprise forensic investigation platform that combines **Temporal Knowledge Graphs (Neo4j)**, **Graph Retrieval-Augmented Generation (GraphRAG)**, and **Large Language Models** to analyze enterprise records, preserve historical entity and relationship changes, and answer time-aware natural-language investigation queries backed by traceable source evidence.
 
-## Current Status — Phase 4 (Temporal Graph & Reasoning Service)
+## Current Status — Phase 5 (GraphRAG Retrieval & LLM Answer Generation)
 
 - Monorepo structure initialized (`frontend/`, `backend/`, `data/`, `docs/`, `scripts/`).
 - FastAPI backend configured with Neo4j driver (`Neo4jConnectionManager`), schema constraints/indexes (`docs/database-schema.md`), and UTC temporal normalization (`valid_from`, `valid_to`, `event_time`, `recorded_at`).
 - Implemented `GraphRepository` with strictly parameterized Cypher queries for non-destructive historical relationships, point-in-time reconstruction, range filtering, ingestion-time auditing, filtered subgraphs, and chronological timelines.
 - Built modular 10-stage ingestion pipeline supporting PDF (PyMuPDF), CSV (Pandas), JSON, and TXT with conservative entity resolution, deterministic + optional LLM extraction, and conflict validation.
 - Implemented `TemporalReasoningService` (`backend/app/temporal/reasoning_service.py`) for before-and-after responsibility comparisons, department/role change detection, project membership history, and evidence-backed state snapshots.
-- Exposed `/api/health`, `/api/dashboard/*`, `/api/documents/*`, `/api/entities/*`, `/api/graph/*`, `/api/temporal/*`, and `/api/timeline/*` endpoints.
+- Built `GraphRAGEngine` (`backend/app/retrieval/graphrag_engine.py`) with question understanding, entity & temporal intent extraction, ambiguity/insufficiency handling, optional TF-IDF semantic chunk retrieval, and configurable LLM provider abstraction (`OpenAI`, `Anthropic`, `Gemini`, plus deterministic grounded fallback).
+- Exposed `/api/health`, `/api/dashboard/*`, `/api/documents/*`, `/api/entities/*`, `/api/graph/*`, `/api/temporal/*`, `/api/investigations/*`, and `/api/timeline/*` endpoints.
 - Added explicitly labeled synthetic enterprise forensic dataset (`data/sample/synthetic_enterprise_dataset.json`) and idempotent seeder (`scripts/seed_neo4j.py`).
 - React + TypeScript + Vite + Tailwind CSS dashboard wired to live `/api/health`, `/api/dashboard/stats`, and `/api/dashboard/activity`.
 
-> **Pending Phases:** GraphRAG retrieval + LLM answer synthesis (Phase 5), full interactive frontend views (Phase 6), end-to-end QA (Phase 7), and final packaging (Phase 8).
+> **Pending Phases:** Full interactive frontend views (Phase 6), end-to-end QA & optimization (Phase 7), and final packaging/report/demo (Phase 8).
 
 ## Project Architecture
 

@@ -1,6 +1,6 @@
 from fastapi import APIRouter, Depends, Query
 
-from app.api.deps import get_graph_repository
+from app.api.deps import get_graph_repository, get_investigation_store
 from app.graph.connection import (
     Neo4jConnectionError,
     Neo4jConnectionManager,
@@ -12,6 +12,7 @@ from app.schemas.graph import (
     DashboardActivityResponse,
     DashboardStatsResponse,
 )
+from app.services.investigation_store import InvestigationStore
 
 router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 
@@ -24,8 +25,10 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 async def get_dashboard_stats(
     repository: GraphRepository = Depends(get_graph_repository),
     neo4j_manager: Neo4jConnectionManager = Depends(get_neo4j_manager),
+    investigation_store: InvestigationStore = Depends(get_investigation_store),
 ) -> DashboardStatsResponse:
     """Return real Neo4j node/edge counts, or zeros with status when Neo4j is offline."""
+    inv_count = investigation_store.count()
     neo4j_status, neo4j_detail = neo4j_manager.check_health()
     if neo4j_status != "healthy":
         return DashboardStatsResponse(
@@ -33,7 +36,7 @@ async def get_dashboard_stats(
             entities_extracted=0,
             relationships_created=0,
             events_identified=0,
-            investigations_count=0,
+            investigations_count=inv_count,
             neo4j_status=neo4j_status,
             neo4j_detail=neo4j_detail,
         )
@@ -46,11 +49,12 @@ async def get_dashboard_stats(
             entities_extracted=0,
             relationships_created=0,
             events_identified=0,
-            investigations_count=0,
+            investigations_count=inv_count,
             neo4j_status="unavailable",
             neo4j_detail=str(exc),
         )
 
+    stats["investigations_count"] = inv_count
     return DashboardStatsResponse(
         **stats,
         neo4j_status=neo4j_status,
