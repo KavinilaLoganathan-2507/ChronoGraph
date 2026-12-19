@@ -631,6 +631,104 @@ class GraphRepository:
             },
         )
 
+    def get_relationships_in_range(
+        self,
+        entity_id: str,
+        start_date: Optional[str] = None,
+        end_date: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Return relationships for an entity overlapping [start_date, end_date] in UTC."""
+        start_iso = (
+            parse_utc_datetime(start_date).isoformat().replace("+00:00", "Z")
+            if start_date
+            else None
+        )
+        end_iso = (
+            parse_utc_datetime(end_date).isoformat().replace("+00:00", "Z")
+            if end_date
+            else None
+        )
+        query = """
+        MATCH (src:Entity)-[r]->(tgt:Entity)
+        WHERE (src.id = $entity_id OR tgt.id = $entity_id)
+          AND ($start_date IS NULL OR r.valid_to IS NULL OR r.valid_to > datetime($start_date))
+          AND ($end_date IS NULL OR r.valid_from IS NULL OR r.valid_from <= datetime($end_date))
+        RETURN r.rel_id AS rel_id,
+               src.id AS source_id,
+               src.name AS source_name,
+               src.entity_type AS source_type,
+               tgt.id AS target_id,
+               tgt.name AS target_name,
+               tgt.entity_type AS target_type,
+               type(r) AS rel_type,
+               r.role AS role,
+               r.valid_from AS valid_from,
+               r.valid_to AS valid_to,
+               r.event_time AS event_time,
+               r.recorded_at AS recorded_at,
+               r.source_document AS source_document,
+               r.evidence_passage AS evidence_passage,
+               coalesce(r.confidence, 1.0) AS confidence
+        ORDER BY r.valid_from ASC, r.event_time ASC
+        """
+        return self._manager.execute_read(
+            query,
+            {
+                "entity_id": entity_id,
+                "start_date": start_iso,
+                "end_date": end_iso,
+            },
+        )
+
+    def get_facts_recorded_in_range(
+        self,
+        entity_id: str,
+        recorded_start: Optional[str] = None,
+        recorded_end: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Query relationships by system ingestion time (recorded_at) rather than valid_from."""
+        start_iso = (
+            parse_utc_datetime(recorded_start).isoformat().replace("+00:00", "Z")
+            if recorded_start
+            else None
+        )
+        end_iso = (
+            parse_utc_datetime(recorded_end).isoformat().replace("+00:00", "Z")
+            if recorded_end
+            else None
+        )
+        query = """
+        MATCH (src:Entity)-[r]->(tgt:Entity)
+        WHERE (src.id = $entity_id OR tgt.id = $entity_id)
+          AND ($recorded_start IS NULL OR r.recorded_at >= datetime($recorded_start))
+          AND ($recorded_end IS NULL OR r.recorded_at <= datetime($recorded_end))
+        RETURN r.rel_id AS rel_id,
+               src.id AS source_id,
+               src.name AS source_name,
+               src.entity_type AS source_type,
+               tgt.id AS target_id,
+               tgt.name AS target_name,
+               tgt.entity_type AS target_type,
+               type(r) AS rel_type,
+               r.role AS role,
+               r.valid_from AS valid_from,
+               r.valid_to AS valid_to,
+               r.event_time AS event_time,
+               r.recorded_at AS recorded_at,
+               r.source_document AS source_document,
+               r.evidence_passage AS evidence_passage,
+               coalesce(r.confidence, 1.0) AS confidence
+        ORDER BY r.recorded_at ASC, r.valid_from ASC
+        """
+        return self._manager.execute_read(
+            query,
+            {
+                "entity_id": entity_id,
+                "recorded_start": start_iso,
+                "recorded_end": end_iso,
+            },
+        )
+
     def clear_synthetic_data(self) -> None:
         """Remove only nodes/relationships marked is_synthetic = true."""
         self._manager.execute_write(
