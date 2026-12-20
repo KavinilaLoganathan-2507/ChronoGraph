@@ -35,7 +35,22 @@
 - Added Phase 3 unit & API tests (`test_document_parsers.py`, `test_extraction_and_temporal.py`, `test_phase3_api.py`).
 
 ### Pending Next
-- Phase 6: Interactive Frontend Modules (Documents Manager, Knowledge Graph Explorer with React Flow, Investigation Workspace, Timeline Explorer, Evidence Viewer).
+- Phase 7: End-to-end integration validation, performance optimization, and comprehensive QA.
+
+## 2026-12-20 — Phase 6: Interactive Forensic Frontend (React Flow, Recharts & GraphRAG Workspace)
+
+### Completed
+- Installed `@xyflow/react` and `recharts` in `frontend/`.
+- Added typed frontend API clients and domain models for Documents, Entities, Knowledge Graph, Investigations, and Timeline (`frontend/src/types/*`, `frontend/src/services/*`, `frontend/src/utils/formatters.ts`).
+- Built reusable UI components: `DataTable`, `UploadDropzone`, `ProcessingStatus`, `EvidenceCard`, `InvestigationInput`, `AnswerPanel`, `GraphCanvas` (React Flow), and `TimelineView` (Recharts).
+- Implemented full interactive frontend pages:
+  - `DocumentsPage` (upload validation, progress bar, process/inspect/delete actions, chunk previews)
+  - `ProcessingPage` (10-stage pipeline monitor, conflict flags, audit logs, deterministic vs LLM re-run)
+  - `KnowledgeGraphPage` (React Flow visualization, entity/relationship/date/source filters, node & edge temporal inspector)
+  - `InvestigationsPage` (natural-language query input, example questions, evidence-grounded `AnswerPanel`, follow-ups, saved history)
+  - `TimelinePage` (Recharts monthly event chart, chronological event sequence, entity/date filters, evidence inspector)
+  - `EvidencePage` (searchable provenance browser across graph relationships and events)
+- Added frontend test coverage (`frontend/src/pages/Phase6Pages.test.tsx`) for upload/process flows, React Flow graph rendering & API error retry, investigation query/evidence flow, and timeline selection.
 
 ## 2026-12-19 — Phase 5: GraphRAG Retrieval Engine & Grounded LLM Generation
 

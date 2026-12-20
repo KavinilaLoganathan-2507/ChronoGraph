@@ -1,13 +1,341 @@
-import { Network } from 'lucide-react';
+import { Filter, Network, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { EmptyState } from '../components/common/EmptyState';
+import { ErrorMessage } from '../components/common/ErrorMessage';
+import { LoadingState } from '../components/common/LoadingState';
+import { GraphCanvas } from '../components/graph/GraphCanvas';
+import { extractApiErrorMessage } from '../services/api';
+import {
+  fetchGraph,
+  getEntityDetail,
+  type GraphFilterParams,
+} from '../services/graphService';
+import type {
+  EntityDetailResponse,
+  GraphEdge,
+  GraphNode,
+} from '../types/graph';
+import { formatUtcDate, getEntityColor } from '../utils/formatters';
+
+const ENTITY_TYPES = [
+  'Employee',
+  'Department',
+  'Project',
+  'Organization',
+  'System',
+  'Location',
+];
+
+const REL_TYPES = [
+  'WORKS_IN',
+  'ASSIGNED_TO',
+  'MANAGES',
+  'TRANSFERRED_TO',
+  'MEMBER_OF',
+  'PARTICIPATED_IN',
+  'CONNECTED_TO',
+  'LOCATED_IN',
+];
 
 export function KnowledgeGraphPage() {
+  const [nodes, setNodes] = useState<GraphNode[]>([]);
+  const [edges, setEdges] = useState<GraphEdge[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [entityType, setEntityType] = useState('');
+  const [relType, setRelType] = useState('');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [sourceDocument, setSourceDocument] = useState('');
+
+  const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+  const [selectedEdge, setSelectedEdge] = useState<GraphEdge | null>(null);
+  const [entityHistory, setEntityHistory] =
+    useState<EntityDetailResponse | null>(null);
+
+  const loadGraph = useCallback(async (filters: GraphFilterParams = {}) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetchGraph(filters);
+      setNodes(res.nodes);
+      setEdges(res.edges);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+      setNodes([]);
+      setEdges([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadGraph({});
+  }, [loadGraph]);
+
+  async function handleFilterSubmit(e: FormEvent) {
+    e.preventDefault();
+    setSelectedNode(null);
+    setSelectedEdge(null);
+    setEntityHistory(null);
+    await loadGraph({
+      entity_type: entityType || undefined,
+      rel_type: relType || undefined,
+      start_date: startDate || undefined,
+      end_date: endDate || undefined,
+      source_document: sourceDocument.trim() || undefined,
+    });
+  }
+
+  async function handleResetFilters() {
+    setEntityType('');
+    setRelType('');
+    setStartDate('');
+    setEndDate('');
+    setSourceDocument('');
+    setSelectedNode(null);
+    setSelectedEdge(null);
+    setEntityHistory(null);
+    await loadGraph({});
+  }
+
+  async function handleSelectNode(node: GraphNode) {
+    setSelectedNode(node);
+    setSelectedEdge(null);
+    try {
+      const detail = await getEntityDetail(node.id);
+      setEntityHistory(detail);
+    } catch {
+      setEntityHistory(null);
+    }
+  }
+
+  function handleSelectEdge(edge: GraphEdge) {
+    setSelectedEdge(edge);
+    setSelectedNode(null);
+    setEntityHistory(null);
+  }
+
   return (
-    <EmptyState
-      badge="Planned: Phase 6 (React Flow + Neo4j)"
-      icon={<Network className="h-6 w-6" />}
-      title="Temporal Knowledge Graph Explorer"
-      description="Inspect interactive entity nodes, valid_from / valid_to relationships, date filters, and source provenance directly from Neo4j."
-    />
+    <div className="space-y-5">
+      <form
+        onSubmit={(e) => void handleFilterSubmit(e)}
+        className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-4"
+      >
+        <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
+          <Filter className="h-3.5 w-3.5 text-cyan-400" />
+          <span>Temporal Graph Filters</span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <select
+            aria-label="Filter by entity type"
+            value={entityType}
+            onChange={(e) => setEntityType(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-2 text-xs text-slate-100 outline-none focus:border-cyan-500"
+          >
+            <option value="">All Entity Types</option>
+            {ENTITY_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by relationship type"
+            value={relType}
+            onChange={(e) => setRelType(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-2 text-xs text-slate-100 outline-none focus:border-cyan-500"
+          >
+            <option value="">All Relationships</option>
+            {REL_TYPES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+
+          <input
+            type="date"
+            aria-label="Start date UTC"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-2 text-xs text-slate-100 outline-none focus:border-cyan-500"
+          />
+
+          <input
+            type="date"
+            aria-label="End date UTC"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-2 text-xs text-slate-100 outline-none focus:border-cyan-500"
+          />
+
+          <input
+            type="text"
+            aria-label="Filter by source document"
+            value={sourceDocument}
+            onChange={(e) => setSourceDocument(e.target.value)}
+            placeholder="Source doc ID (e.g. doc_hr_ledger_2026)"
+            className="rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-cyan-500"
+          />
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <p className="font-mono text-xs text-slate-400">
+            Showing {nodes.length} node(s) and {edges.length} temporal edge(s)
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleResetFilters()}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-1.5 text-xs text-slate-300 hover:border-slate-500"
+            >
+              <RefreshCw className="h-3 w-3" />
+              Reset
+            </button>
+            <button
+              type="submit"
+              className="rounded-lg bg-cyan-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-cyan-500"
+            >
+              Apply Filters
+            </button>
+          </div>
+        </div>
+      </form>
+
+      {error && (
+        <ErrorMessage
+          title="Unable to load Neo4j graph"
+          message={error}
+          onRetry={() => void loadGraph({})}
+        />
+      )}
+
+      {loading ? (
+        <LoadingState message="Loading Neo4j Temporal Knowledge Graph..." />
+      ) : nodes.length === 0 ? (
+        <EmptyState
+          icon={<Network className="h-6 w-6" />}
+          title="No graph nodes matched your filters"
+          description="Seed Neo4j with synthetic data or process uploaded documents, or clear active graph filters."
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <div className="xl:col-span-8">
+            <GraphCanvas
+              nodes={nodes}
+              edges={edges}
+              onSelectNode={(n) => void handleSelectNode(n)}
+              onSelectEdge={handleSelectEdge}
+            />
+          </div>
+
+          <aside className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5 xl:col-span-4">
+            {selectedNode ? (
+              <div className="space-y-4">
+                <div>
+                  <span
+                    className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium ${
+                      getEntityColor(selectedNode.entity_type).bg
+                    } ${getEntityColor(selectedNode.entity_type).border} ${
+                      getEntityColor(selectedNode.entity_type).text
+                    }`}
+                  >
+                    {selectedNode.entity_type}
+                  </span>
+                  <h3 className="mt-2 text-base font-semibold text-slate-100">
+                    {selectedNode.name}
+                  </h3>
+                  <p className="font-mono text-xs text-slate-500">
+                    {selectedNode.id}
+                  </p>
+                  {selectedNode.description && (
+                    <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                      {selectedNode.description}
+                    </p>
+                  )}
+                </div>
+
+                {entityHistory && (
+                  <div className="border-t border-slate-800 pt-3">
+                    <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                      Historical Relationships ({entityHistory.relationships.length})
+                    </h4>
+                    <ul className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
+                      {entityHistory.relationships.map((rel) => (
+                        <li
+                          key={rel.rel_id}
+                          className="rounded-lg border border-slate-800 bg-obsidian-950/70 p-2.5 text-xs"
+                        >
+                          <p className="font-medium text-cyan-300">
+                            {rel.source_name} [{rel.rel_type}] {rel.target_name}
+                          </p>
+                          {rel.role && (
+                            <p className="text-slate-300">Role: {rel.role}</p>
+                          )}
+                          <p className="mt-1 font-mono text-[11px] text-slate-400">
+                            {formatUtcDate(rel.valid_from)} →{' '}
+                            {formatUtcDate(rel.valid_to)}
+                          </p>
+                          {rel.evidence_passage && (
+                            <p className="mt-1 text-[11px] text-slate-400">
+                              {rel.evidence_passage}
+                            </p>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            ) : selectedEdge ? (
+              <div className="space-y-3 text-xs">
+                <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-cyan-300">
+                  {selectedEdge.rel_type}
+                </span>
+                <h3 className="text-sm font-semibold text-slate-100">
+                  {selectedEdge.source} → {selectedEdge.target}
+                </h3>
+                {selectedEdge.role && (
+                  <p className="text-slate-300">
+                    <strong>Role:</strong> {selectedEdge.role}
+                  </p>
+                )}
+                <p className="font-mono text-slate-400">
+                  <strong>Valid From:</strong> {formatUtcDate(selectedEdge.valid_from)}
+                </p>
+                <p className="font-mono text-slate-400">
+                  <strong>Valid To:</strong> {formatUtcDate(selectedEdge.valid_to)}
+                </p>
+                <p className="font-mono text-slate-400">
+                  <strong>Event Time:</strong> {formatUtcDate(selectedEdge.event_time)}
+                </p>
+                <p className="font-mono text-slate-500">
+                  <strong>Recorded At:</strong> {formatUtcDate(selectedEdge.recorded_at)}
+                </p>
+                <p className="font-mono text-blue-300">
+                  <strong>Source:</strong> {selectedEdge.source_document ?? 'N/A'}
+                </p>
+                {selectedEdge.evidence_passage && (
+                  <blockquote className="rounded-lg border-l-2 border-cyan-500 bg-obsidian-950 p-2.5 text-slate-200">
+                    {selectedEdge.evidence_passage}
+                  </blockquote>
+                )}
+              </div>
+            ) : (
+              <div className="flex h-full min-h-[220px] flex-col items-center justify-center text-center text-xs text-slate-400">
+                <Network className="mb-2 h-6 w-6 text-slate-500" />
+                <p>
+                  Select any node or relationship edge in the canvas to inspect temporal bounds and source evidence.
+                </p>
+              </div>
+            )}
+          </aside>
+        </div>
+      )}
+    </div>
   );
 }

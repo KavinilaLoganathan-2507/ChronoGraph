@@ -96,9 +96,9 @@ export function DashboardPage() {
             accent="violet"
           />
           <StatCard
-            label="Events Identified"
-            value={stats?.events_identified ?? 0}
-            helperText="Timestamped UTC forensic events"
+            label="Events & Investigations"
+            value={`${stats?.events_identified ?? 0} / ${stats?.investigations_count ?? 0}`}
+            helperText="Timestamped events / GraphRAG investigations"
             icon={<Activity className="h-5 w-5" />}
             accent="emerald"
           />
