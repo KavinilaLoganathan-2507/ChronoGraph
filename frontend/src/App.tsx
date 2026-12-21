@@ -1,13 +1,42 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { LoadingState } from './components/common/LoadingState';
 import { MainLayout } from './layouts/MainLayout';
 import { DashboardPage } from './pages/DashboardPage';
-import { DocumentsPage } from './pages/DocumentsPage';
-import { EvidencePage } from './pages/EvidencePage';
-import { InvestigationsPage } from './pages/InvestigationsPage';
-import { KnowledgeGraphPage } from './pages/KnowledgeGraphPage';
-import { ProcessingPage } from './pages/ProcessingPage';
-import { SettingsPage } from './pages/SettingsPage';
-import { TimelinePage } from './pages/TimelinePage';
+
+const DocumentsPage = lazy(() =>
+  import('./pages/DocumentsPage').then((m) => ({ default: m.DocumentsPage })),
+);
+const ProcessingPage = lazy(() =>
+  import('./pages/ProcessingPage').then((m) => ({ default: m.ProcessingPage })),
+);
+const KnowledgeGraphPage = lazy(() =>
+  import('./pages/KnowledgeGraphPage').then((m) => ({
+    default: m.KnowledgeGraphPage,
+  })),
+);
+const InvestigationsPage = lazy(() =>
+  import('./pages/InvestigationsPage').then((m) => ({
+    default: m.InvestigationsPage,
+  })),
+);
+const TimelinePage = lazy(() =>
+  import('./pages/TimelinePage').then((m) => ({ default: m.TimelinePage })),
+);
+const EvidencePage = lazy(() =>
+  import('./pages/EvidencePage').then((m) => ({ default: m.EvidencePage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+
+function LazyRoute({ children }: { children: JSX.Element }) {
+  return (
+    <Suspense fallback={<LoadingState message="Loading forensic module..." />}>
+      {children}
+    </Suspense>
+  );
+}
 
 export function App() {
   return (
@@ -15,13 +44,62 @@ export function App() {
       <Routes>
         <Route element={<MainLayout />}>
           <Route path="/" element={<DashboardPage />} />
-          <Route path="/documents" element={<DocumentsPage />} />
-          <Route path="/processing" element={<ProcessingPage />} />
-          <Route path="/graph" element={<KnowledgeGraphPage />} />
-          <Route path="/investigations" element={<InvestigationsPage />} />
-          <Route path="/timeline" element={<TimelinePage />} />
-          <Route path="/evidence" element={<EvidencePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route
+            path="/documents"
+            element={
+              <LazyRoute>
+                <DocumentsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/processing"
+            element={
+              <LazyRoute>
+                <ProcessingPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/graph"
+            element={
+              <LazyRoute>
+                <KnowledgeGraphPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/investigations"
+            element={
+              <LazyRoute>
+                <InvestigationsPage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/timeline"
+            element={
+              <LazyRoute>
+                <TimelinePage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/evidence"
+            element={
+              <LazyRoute>
+                <EvidencePage />
+              </LazyRoute>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <LazyRoute>
+                <SettingsPage />
+              </LazyRoute>
+            }
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>
