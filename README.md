@@ -1,54 +1,68 @@
 # ChronoGraph — Temporal GraphRAG for Enterprise Forensics
 
+**Organization:** Infotact Solutions  
+**Domain:** Generative AI  
+**Project Duration:** 14 December 2026 – 14 January 2027  
 
 ## Overview
 
-ChronoGraph is a Generative AI-powered enterprise forensic investigation platform that combines **Temporal Knowledge Graphs (Neo4j)**, **Graph Retrieval-Augmented Generation (GraphRAG)**, and **Large Language Models** to analyze enterprise records, preserve historical entity and relationship changes, and answer time-aware natural-language investigation queries backed by traceable source evidence.
+ChronoGraph is a Generative AI enterprise forensic investigation platform that combines **Temporal Knowledge Graphs (Neo4j)**, **Temporal Reasoning**, and **Graph Retrieval-Augmented Generation (GraphRAG)** to analyze enterprise records, preserve historical entity and relationship changes, and answer time-aware natural-language investigation questions backed by traceable source evidence.
 
-## Current Status — Phase 7 (Quality & End-to-End Integration)
+## Implemented Capabilities (Phases 1–8 Complete)
 
-- Monorepo structure initialized (`frontend/`, `backend/`, `data/`, `docs/`, `scripts/`).
-- FastAPI backend configured with Neo4j driver (`Neo4jConnectionManager`), schema constraints/indexes (`docs/database-schema.md`), and UTC temporal normalization (`valid_from`, `valid_to`, `event_time`, `recorded_at`).
-- Implemented `GraphRepository` with strictly parameterized Cypher queries for non-destructive historical relationships, point-in-time reconstruction, range filtering, ingestion-time auditing, filtered subgraphs, and chronological timelines.
-- Built modular 10-stage ingestion pipeline supporting PDF (PyMuPDF), CSV (Pandas), JSON, and TXT with conservative entity resolution, deterministic + optional LLM extraction, and conflict validation.
-- Implemented `TemporalReasoningService` (`backend/app/temporal/reasoning_service.py`) for before-and-after responsibility comparisons, department/role change detection, project membership history, and evidence-backed state snapshots.
-- Built `GraphRAGEngine` (`backend/app/retrieval/graphrag_engine.py`) with question understanding, entity & temporal intent extraction, ambiguity/insufficiency handling, optional TF-IDF semantic chunk retrieval, and configurable LLM provider abstraction (`OpenAI`, `Anthropic`, `Gemini`, plus deterministic grounded fallback).
-- Exposed `/api/health`, `/api/dashboard/*`, `/api/documents/*`, `/api/entities/*`, `/api/graph/*`, `/api/temporal/*`, `/api/investigations/*`, and `/api/timeline/*` endpoints.
-- Added explicitly labeled synthetic enterprise forensic dataset (`data/sample/synthetic_enterprise_dataset.json`) and idempotent seeder (`scripts/seed_neo4j.py`).
-- Completed interactive React + TypeScript + Tailwind CSS forensic frontend with route-level `React.lazy` code splitting across all 8 views.
-- Verified end-to-end ingestion-to-GraphRAG traceability, all 7 synthetic benchmark questions, and frontend/backend error handling.
+- **Temporal Knowledge Graph (Neo4j):** Parameterized Cypher repository (`backend/app/repositories/graph_repository.py`) preserving historical relationships across `Employee`, `Department`, `Project`, `Organization`, `System`, `Location`, `Event`, and `Document` nodes.
+- **4-Dimensional UTC Time Model:** Strictly separates `valid_from`, `valid_to`, `event_time`, and `recorded_at` in UTC ISO 8601.
+- **10-Stage Ingestion & Extraction Pipeline:** Supports PDF (`PyMuPDF`), CSV (`Pandas`), JSON, and TXT with private storage, chunking, conservative entity deduplication, UTC normalization, deterministic + optional LLM extraction, and conflict detection.
+- **Temporal Reasoning Service:** Point-in-time state reconstruction, before-and-after responsibility comparisons, department/role change detection, project membership history, and ingestion-time (`recorded_at`) auditing.
+- **GraphRAG & LLM Provider Abstraction:** Question understanding, entity & temporal intent extraction, ambiguity/insufficiency handling, optional TF-IDF semantic chunk retrieval, and configurable providers (`OpenAI`, `Anthropic`, `Gemini`) with deterministic grounded fallback and citation verification.
+- **Interactive Forensic Dashboard:** React 18 + TypeScript + Tailwind CSS UI featuring Dashboard, Documents Manager, Data Processing Monitor, React Flow Knowledge Graph Explorer, GraphRAG Investigation Workspace, Recharts Timeline Explorer, Evidence Explorer, and Settings.
+- **Synthetic Demonstration Dataset:** Explicitly labeled synthetic enterprise dataset (`data/sample/synthetic_enterprise_dataset.json`, 12 employees, 4 departments, 3 projects, 4 documents, 8 UTC events) and 7 verification questions (`data/sample/sample_questions.json`).
+- **Authentication Mode:** Clearly scoped as a local development MVP without authentication (`local_mvp_no_auth`).
 
-> **Pending Phase:** Phase 8 — Final deployment packaging, architecture/API docs, project report, presentation, and demo script.
-
-## Project Architecture
+## Project Structure
 
 ```
 ChronoGraph/
-├── frontend/          # React 18 + TypeScript + Vite + Tailwind CSS
-├── backend/           # FastAPI + Pydantic + Uvicorn + Pytest
+├── frontend/                  # React 18 + TypeScript + Vite + Tailwind + React Flow + Recharts
+├── backend/                   # FastAPI + Pydantic + Neo4j Driver + PyMuPDF + Pandas + Pytest
 ├── data/
-│   ├── sample/        # Synthetic enterprise forensic datasets (Phase 2+)
-│   └── processed/     # Processed artifacts & outputs
-├── docs/              # Architecture, schema, API docs, and development log
-├── scripts/           # Helper scripts
+│   ├── sample/                # Synthetic enterprise dataset & sample questions
+│   ├── uploads/               # Private uploaded documents (gitignored)
+│   └── processed/             # Local document/investigation metadata stores (gitignored)
+├── docs/
+│   ├── architecture.md
+│   ├── database-schema.md
+│   ├── api-documentation.md
+│   ├── final-project-report.md
+│   ├── presentation-outline.md
+│   ├── demo-script.md
+│   └── development-log.md
+├── scripts/seed_neo4j.py      # Idempotent Neo4j schema & synthetic dataset seeder
 ├── docker-compose.yml
 ├── .env.example
 └── README.md
 ```
 
-## Local Setup Instructions
+## Quick Start (Local Development)
 
 ### 1. Environment Variables
-
-Copy `.env.example` to `.env` at the repository root and customize values if needed:
 
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Never commit `.env` or real API keys/passwords into source control.
+Configure `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, and optionally `LLM_PROVIDER`, `LLM_API_KEY`, and `LLM_MODEL` in `.env`. Never commit `.env` or real secrets.
 
-### 2. Backend Setup (Python + FastAPI)
+### 2. Neo4j Database & Synthetic Dataset
+
+Start Neo4j (e.g., via Docker Compose or Neo4j Desktop) and seed the synthetic dataset:
+
+```powershell
+docker compose up -d neo4j
+.\backend\.venv\Scripts\python.exe scripts\seed_neo4j.py --reset
+```
+
+### 3. Backend Startup (FastAPI)
 
 ```powershell
 cd backend
@@ -58,25 +72,10 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
 
-Backend endpoints:
 - Health check: `http://localhost:8000/api/health`
-- Interactive API docs (Swagger UI): `http://localhost:8000/api/docs`
-- Dashboard stats & activity: `/api/dashboard/stats`, `/api/dashboard/activity`
-- Entities, Graph & Timeline: `/api/entities`, `/api/graph`, `/api/timeline`
+- Swagger UI: `http://localhost:8000/api/docs`
 
-### 3. Neo4j Database & Synthetic Dataset Setup (Phase 2)
-
-Ensure Neo4j is running (e.g., `docker compose up -d neo4j` or Neo4j Desktop) and `.env` has `NEO4J_URI`, `NEO4J_USERNAME`, and `NEO4J_PASSWORD` set. Then apply constraints/indexes and load the synthetic dataset:
-
-```powershell
-.\backend\.venv\Scripts\python.exe scripts\seed_neo4j.py --reset
-```
-
-See [docs/database-schema.md](docs/database-schema.md) for the full temporal schema specification.
-
-### 4. Frontend Setup (React + Vite)
-
-In a separate terminal:
+### 4. Frontend Startup (React + Vite)
 
 ```powershell
 cd frontend
@@ -86,33 +85,36 @@ npm run dev
 
 Frontend runs at `http://localhost:5173` and proxies `/api/*` requests to `http://localhost:8000`.
 
-### 5. Running Tests
+### 5. Running Tests & Production Build
 
-Backend unit tests (and integration tests when Neo4j is running):
 ```powershell
+# Backend unit & integration tests (live Neo4j test runs when Neo4j is configured & reachable)
 cd backend
 .\.venv\Scripts\python.exe -m pytest -v
-```
 
-Frontend tests and production build check:
-```powershell
+# Frontend tests & production build
 cd frontend
 npm test
 npm run build
 ```
 
-### 6. Docker Compose (Optional Local Stack)
+### 6. Containerized Deployment (Docker Compose)
 
 ```powershell
-docker compose up --build
+docker compose up --build -d
 ```
 
-## Temporal Design Principles
+Services started by `docker-compose.yml`:
+- `neo4j`: ports `7474`, `7687` with healthcheck
+- `backend`: FastAPI + Uvicorn on port `8000` (`CHRONOGRAPH_DATA_DIR=/app/data`)
+- `frontend`: Nginx serving the Vite production build on port `5173` and proxying `/api/*` to `backend:8000`
 
-ChronoGraph maintains strict separation between four temporal dimensions (implemented across Phases 2–5):
-- `valid_from`: UTC timestamp when a fact becomes true in the real world.
-- `valid_to`: UTC timestamp when a fact ceases to be true (`null` if currently active).
-- `event_time`: UTC timestamp when an underlying enterprise event occurred.
-- `recorded_at`: UTC timestamp when the platform ingested or recorded the fact.
+## Documentation Index
 
-All timestamps are standardized in **UTC (ISO 8601)**.
+- [System Architecture](docs/architecture.md)
+- [Neo4j Temporal Schema](docs/database-schema.md)
+- [REST API Documentation](docs/api-documentation.md)
+- [Final Project Report](docs/final-project-report.md)
+- [Presentation Outline](docs/presentation-outline.md)
+- [Final Demonstration Script](docs/demo-script.md)
+- [Development Log](docs/development-log.md)

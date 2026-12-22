@@ -35,7 +35,14 @@
 - Added Phase 3 unit & API tests (`test_document_parsers.py`, `test_extraction_and_temporal.py`, `test_phase3_api.py`).
 
 ### Pending Next
-- Phase 8: Production deployment configuration, complete documentation (`architecture.md`, `api-documentation.md`), final report, presentation, and demo script.
+- Live cloud/target-environment deployment & live Neo4j integration verification once target Neo4j instance is running.
+
+## 2026-12-22 — Phase 8: Finalization, Documentation & Deployment Readiness
+
+### Completed
+- Added `CHRONOGRAPH_DATA_DIR` container path configuration across `backend/app/api/deps.py`, `backend/Dockerfile`, and `docker-compose.yml` so local and containerized deployments resolve `data/uploads` and `data/processed` consistently.
+- Authored `docs/architecture.md`, `docs/api-documentation.md`, `docs/final-project-report.md`, `docs/presentation-outline.md`, and `docs/demo-script.md`.
+- Finalized `README.md` with complete local, Neo4j seeding, testing, and Docker Compose instructions.
 
 ## 2026-12-21 — Phase 7: Quality, End-to-End Integration, and Performance Optimization
 
