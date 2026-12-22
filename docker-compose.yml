@@ -29,6 +29,7 @@ services:
     environment:
       NEO4J_URI: "bolt://neo4j:7687"
       BACKEND_PORT: "8000"
+      CHRONOGRAPH_DATA_DIR: "/app/data"
     volumes:
       - ./data:/app/data
     depends_on:

@@ -1,3 +1,4 @@
+import os
 from functools import lru_cache
 from pathlib import Path
 from fastapi import Depends
@@ -12,6 +13,7 @@ from app.services.investigation_store import InvestigationStore
 from app.temporal.reasoning_service import TemporalReasoningService
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+DATA_DIR = Path(os.getenv("CHRONOGRAPH_DATA_DIR", str(PROJECT_ROOT / "data")))
 
 
 def get_graph_repository(
@@ -32,8 +34,8 @@ def get_temporal_reasoning_service(
 def get_document_store() -> DocumentStore:
     """Return cached local DocumentStore instance."""
     return DocumentStore(
-        uploads_dir=PROJECT_ROOT / "data" / "uploads",
-        index_path=PROJECT_ROOT / "data" / "processed" / "documents_index.json",
+        uploads_dir=DATA_DIR / "uploads",
+        index_path=DATA_DIR / "processed" / "documents_index.json",
     )
 
 
@@ -41,7 +43,7 @@ def get_document_store() -> DocumentStore:
 def get_investigation_store() -> InvestigationStore:
     """Return cached local InvestigationStore instance."""
     return InvestigationStore(
-        index_path=PROJECT_ROOT / "data" / "processed" / "investigations_index.json",
+        index_path=DATA_DIR / "processed" / "investigations_index.json",
     )
 
 
