@@ -1,0 +1,5 @@
+SYNTHETIC DEMONSTRATION RECORD — APEX MERIDIAN CORP (FICTIONAL)
+
+On April 5, 2026, Employee A joined Project Alpha as Contributor.
+On June 1, 2026, Employee A became Project Lead of Project Alpha.
+On July 1, 2026, Employee C joined Project Sentinel as Platform Engineer.

@@ -1,0 +1,28 @@
+{
+  "is_synthetic": true,
+  "notice": "SYNTHETIC DEMONSTRATION DATA ONLY",
+  "records": [
+    {
+      "source_name": "Employee A (Aarav Mehta)",
+      "source_type": "Employee",
+      "target_name": "ERP Core",
+      "target_type": "System",
+      "rel_type": "CONNECTED_TO",
+      "role": "Read/Reconcile Access",
+      "valid_from": "2026-01-12T00:00:00Z",
+      "event_time": "2026-01-12T10:00:00Z",
+      "description": "[SYNTHETIC] Employee A granted ERP Core access retained after IT transfer."
+    },
+    {
+      "source_name": "Employee G (Kabir Verma)",
+      "source_type": "Employee",
+      "target_name": "Forensic Vault",
+      "target_type": "System",
+      "rel_type": "CONNECTED_TO",
+      "role": "Audit Reviewer",
+      "valid_from": "2026-02-20T00:00:00Z",
+      "event_time": "2026-02-20T14:00:00Z",
+      "description": "[SYNTHETIC] Employee G granted audit review access to Forensic Vault."
+    }
+  ]
+}

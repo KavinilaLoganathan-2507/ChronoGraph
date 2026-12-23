@@ -1,0 +1,5 @@
+employee,department,rel_type,valid_from,role,description
+Employee A (Aarav Mehta),Finance Department,WORKS_IN,2026-01-10,Financial Analyst,"[SYNTHETIC] Onboarded to Finance Department"
+Employee A (Aarav Mehta),IT Department,WORKS_IN,2026-03-01,Systems Integration Specialist,"[SYNTHETIC] Transferred from Finance Department to IT Department"
+Employee F (Ananya Sharma),IT Department,WORKS_IN,2026-01-05,Junior Data Analyst,"[SYNTHETIC] Initial IT Department placement"
+Employee F (Ananya Sharma),Product Engineering,WORKS_IN,2026-05-01,Data Engineer,"[SYNTHETIC] Transferred to Product Engineering"
