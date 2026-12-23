@@ -53,4 +53,8 @@
 - Open **Evidence Explorer** and search `"handover"` or `"transfer"` to filter supporting document passages.
 
 ### Step 5: Document Upload & Pipeline (`/documents`, `/processing`)
-- Upload a sample `.txt` or `.csv` file via `UploadDropzone`, click **Process**, and open **Data Processing** to show the 7-step visual pipeline, audit logs, and updated counts on the Dashboard.
+- Upload the ready-to-use synthetic sample files from `data/sample/demo_uploads/` (`hr_transfers_synthetic.csv`, `project_alpha_memo_synthetic.txt`, `iam_audit_synthetic.json`) via `UploadDropzone`, click **Process**, and open **Data Processing** to show the 7-step visual pipeline, audit logs, and updated counts on the Dashboard.
+- Optionally run the automated verification script:
+  ```powershell
+  .\backend\.venv\Scripts\python.exe scripts\verify_system.py --run-questions
+  ```

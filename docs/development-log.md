@@ -37,6 +37,14 @@
 ### Pending Next
 - Live cloud/target-environment deployment & live Neo4j integration verification once target Neo4j instance is running.
 
+## 2026-12-23 — Synthetic Demo Upload Pack & Live Verification Script
+
+### Completed
+- Added ready-to-upload synthetic sample files in `data/sample/demo_uploads/` (`hr_transfers_synthetic.csv`, `project_alpha_memo_synthetic.txt`, `iam_audit_synthetic.json`) for UI ingestion walkthroughs.
+- Added `scripts/verify_system.py` for automated API health, stats, and 7-question GraphRAG smoke verification against a running backend.
+- Added `backend/tests/test_demo_uploads.py` verifying CSV, TXT, and JSON demo upload parsing, extraction, and validation.
+- Updated `docs/demo-script.md` with demo upload and verification script commands.
+
 ## 2026-12-22 — Phase 8: Finalization, Documentation & Deployment Readiness
 
 ### Completed
