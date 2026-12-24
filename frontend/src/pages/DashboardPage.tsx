@@ -1,15 +1,18 @@
 import {
   Activity,
+  ArrowRight,
   Bot,
   Clock,
   Database,
   FileText,
+  FileUp,
   GitBranch,
   Network,
+  Search,
   Server,
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
-import { useOutletContext } from 'react-router-dom';
+import { Link, useOutletContext } from 'react-router-dom';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingState } from '../components/common/LoadingState';
@@ -24,6 +27,7 @@ import type {
   DashboardStatsResponse,
 } from '../types/dashboard';
 import type { ComponentState } from '../types/health';
+import { formatUtcDate } from '../utils/formatters';
 
 function statusBadgeClasses(state: ComponentState): string {
   switch (state) {
@@ -37,6 +41,37 @@ function statusBadgeClasses(state: ComponentState): string {
       return 'border-rose-500/30 bg-rose-500/10 text-rose-300';
   }
 }
+
+const QUICK_WORKFLOWS = [
+  {
+    to: '/documents',
+    title: 'Ingest Enterprise Records',
+    description: 'Upload PDF, CSV, JSON, or TXT logs',
+    icon: FileUp,
+    accent: 'text-blue-400 border-blue-500/25 bg-blue-500/10',
+  },
+  {
+    to: '/graph',
+    title: 'Explore Knowledge Graph',
+    description: 'Inspect temporal edges & entity history',
+    icon: Network,
+    accent: 'text-cyan-400 border-cyan-500/25 bg-cyan-500/10',
+  },
+  {
+    to: '/investigations',
+    title: 'Run GraphRAG Investigation',
+    description: 'Ask time-aware forensic questions',
+    icon: Search,
+    accent: 'text-violet-400 border-violet-500/25 bg-violet-500/10',
+  },
+  {
+    to: '/timeline',
+    title: 'Inspect UTC Timeline',
+    description: 'Review chronological state transitions',
+    icon: Clock,
+    accent: 'text-emerald-400 border-emerald-500/25 bg-emerald-500/10',
+  },
+];
 
 export function DashboardPage() {
   const { health, healthLoading, healthError, refreshHealth } =
@@ -105,9 +140,41 @@ export function DashboardPage() {
         </div>
       </section>
 
+      <section aria-label="Quick forensic workflows">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {QUICK_WORKFLOWS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="forensic-card group flex items-center justify-between gap-3 rounded-xl border border-slate-800/90 bg-obsidian-900/75 p-4 transition hover:border-cyan-500/40 hover:bg-obsidian-900"
+              >
+                <div className="flex items-center gap-3">
+                  <div
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border ${item.accent}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-semibold text-slate-100 group-hover:text-cyan-200">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      {item.description}
+                    </p>
+                  </div>
+                </div>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0 text-slate-500 transition group-hover:translate-x-0.5 group-hover:text-cyan-400" />
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
       <section aria-label="Subsystem health status">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             Live Backend &amp; Subsystem Status
           </h2>
           {health && (
@@ -127,7 +194,7 @@ export function DashboardPage() {
           />
         ) : health ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5">
+            <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 text-sm font-medium text-slate-200">
                   <Server className="h-4 w-4 text-cyan-400" />
@@ -149,7 +216,7 @@ export function DashboardPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5">
+            <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 text-sm font-medium text-slate-200">
                   <Database className="h-4 w-4 text-blue-400" />
@@ -168,7 +235,7 @@ export function DashboardPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5">
+            <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5 text-sm font-medium text-slate-200">
                   <Bot className="h-4 w-4 text-violet-400" />
@@ -192,8 +259,8 @@ export function DashboardPage() {
 
       <section aria-label="Recent investigation activity">
         {activity.length > 0 ? (
-          <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               Recent Temporal Graph Events
             </h2>
             <ul className="mt-4 divide-y divide-slate-800/80">
@@ -210,7 +277,7 @@ export function DashboardPage() {
                   </div>
                   <div className="flex items-center gap-2 font-mono text-xs text-cyan-400">
                     <Clock className="h-3.5 w-3.5" />
-                    <span>{item.event_time ?? 'N/A'}</span>
+                    <span>{formatUtcDate(item.event_time)}</span>
                   </div>
                 </li>
               ))}
@@ -218,9 +285,9 @@ export function DashboardPage() {
           </div>
         ) : (
           <EmptyState
-            badge="Phase 2 Database Ready"
+            badge="Temporal GraphRAG Ready"
             title="No enterprise records in Neo4j yet"
-            description="Configure and start Neo4j, then run scripts/seed_neo4j.py to load the synthetic enterprise forensic dataset."
+            description="Configure and start Neo4j, then run scripts/seed_neo4j.py to load the synthetic enterprise forensic dataset, or upload documents directly."
           />
         )}
       </section>

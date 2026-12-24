@@ -1,4 +1,4 @@
-import { Filter, Network, RefreshCw } from 'lucide-react';
+import { Crosshair, Filter, Network, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
@@ -7,6 +7,7 @@ import { GraphCanvas } from '../components/graph/GraphCanvas';
 import { extractApiErrorMessage } from '../services/api';
 import {
   fetchGraph,
+  fetchNeighborhood,
   getEntityDetail,
   type GraphFilterParams,
 } from '../services/graphService';
@@ -117,6 +118,20 @@ export function KnowledgeGraphPage() {
     setEntityHistory(null);
   }
 
+  async function handleFocusNeighborhood(entityId: string) {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetchNeighborhood(entityId);
+      setNodes(res.nodes);
+      setEdges(res.edges);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <form
@@ -204,6 +219,30 @@ export function KnowledgeGraphPage() {
             </button>
           </div>
         </div>
+
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-slate-800/80 pt-3 text-[11px] text-slate-400">
+          {ENTITY_TYPES.map((t) => {
+            const c = getEntityColor(t);
+            return (
+              <span key={t} className="inline-flex items-center gap-1.5">
+                <span
+                  className="h-2.5 w-2.5 rounded-full"
+                  style={{ backgroundColor: c.hex }}
+                />
+                {t}
+              </span>
+            );
+          })}
+          <span className="ml-auto inline-flex items-center gap-3 font-mono text-[10px]">
+            <span className="inline-flex items-center gap-1 text-cyan-300">
+              <span className="inline-block h-0.5 w-4 bg-cyan-400" /> Active
+            </span>
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="inline-block h-0.5 w-4 border-t border-dashed border-slate-400" />{' '}
+              Historical (valid_to)
+            </span>
+          </span>
+        </div>
       </form>
 
       {error && (
@@ -257,6 +296,14 @@ export function KnowledgeGraphPage() {
                       {selectedNode.description}
                     </p>
                   )}
+                  <button
+                    type="button"
+                    onClick={() => void handleFocusNeighborhood(selectedNode.id)}
+                    className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20"
+                  >
+                    <Crosshair className="h-3.5 w-3.5" />
+                    Focus 1-Hop Neighborhood
+                  </button>
                 </div>
 
                 {entityHistory && (

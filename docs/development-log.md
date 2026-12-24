@@ -37,6 +37,16 @@
 ### Pending Next
 - Live cloud/target-environment deployment & live Neo4j integration verification once target Neo4j instance is running.
 
+## 2026-12-24 — Professional Forensic UI Polish & UX Enhancements
+
+### Completed
+- Refined the dark forensic visual hierarchy (`frontend/src/index.css`, `StatCard.tsx`, `Navbar.tsx`, `Sidebar.tsx`) with subtle top hairline gradient, categorized sidebar navigation (`Overview`, `Ingestion`, `Forensic Workspace`, `System`), tabular counters, and UTC indicator.
+- Added quick-workflow cards to `DashboardPage.tsx` for one-click navigation into Ingestion, Knowledge Graph, Investigations, and Timeline.
+- Added React Router v7 future flags in `App.tsx` to eliminate router deprecation warnings.
+- Enhanced `KnowledgeGraphPage.tsx` and `graphService.ts` with an entity/edge legend bar and 1-hop neighborhood drill-down (`Focus 1-Hop Neighborhood`).
+- Enhanced `AnswerPanel.tsx` with a temporal-intent pill, `Copy Brief`, and `Export JSON` actions.
+- Verified with `vitest run` (`3` files, `8` tests passed) and `tsc && vite build`.
+
 ## 2026-12-23 — Synthetic Demo Upload Pack & Live Verification Script
 
 ### Completed

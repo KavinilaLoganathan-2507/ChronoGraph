@@ -56,3 +56,21 @@ export async function getEntityDetail(
   );
   return response.data;
 }
+
+export interface NeighborhoodResponse {
+  center_entity_id: string;
+  at_time?: string | null;
+  nodes: GraphResponse['nodes'];
+  edges: GraphResponse['edges'];
+}
+
+export async function fetchNeighborhood(
+  entityId: string,
+  atTime?: string,
+): Promise<NeighborhoodResponse> {
+  const response = await apiClient.get<NeighborhoodResponse>(
+    `/graph/neighborhood/${entityId}`,
+    { params: atTime ? { at_time: atTime } : undefined },
+  );
+  return response.data;
+}

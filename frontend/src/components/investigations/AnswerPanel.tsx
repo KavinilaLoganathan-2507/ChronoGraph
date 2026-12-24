@@ -1,12 +1,17 @@
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle2,
+  Clock,
+  Copy,
+  Download,
   FileText,
   GitCompare,
   HelpCircle,
   Info,
 } from 'lucide-react';
+import { useState } from 'react';
 import type { InvestigationRecord } from '../../types/investigation';
 import { formatShortDate, getEntityColor } from '../../utils/formatters';
 import { EvidenceCard } from '../evidence/EvidenceCard';
@@ -17,6 +22,8 @@ interface AnswerPanelProps {
 }
 
 export function AnswerPanel({ record, onFollowUpClick }: AnswerPanelProps) {
+  const [copied, setCopied] = useState(false);
+
   const statusStyles =
     record.status === 'completed'
       ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
@@ -24,9 +31,37 @@ export function AnswerPanel({ record, onFollowUpClick }: AnswerPanelProps) {
         ? 'border-amber-500/30 bg-amber-500/10 text-amber-300'
         : 'border-rose-500/30 bg-rose-500/10 text-rose-300';
 
+  async function handleCopyBrief() {
+    const brief = [
+      `Question: ${record.question}`,
+      `Status: ${record.status} (${record.answer_mode})`,
+      `Answer:\n${record.answer}`,
+      `Sources: ${record.source_documents.join(', ') || 'None'}`,
+    ].join('\n\n');
+    try {
+      await navigator.clipboard?.writeText(brief);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Clipboard unavailable in headless environments
+    }
+  }
+
+  function handleExportJson() {
+    const blob = new Blob([JSON.stringify(record, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${record.id}_forensic_report.json`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/90 p-5">
+      <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/90 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span
@@ -44,14 +79,38 @@ export function AnswerPanel({ record, onFollowUpClick }: AnswerPanelProps) {
               mode: {record.answer_mode}
             </span>
 
+            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[11px] text-cyan-200">
+              <Clock className="h-3 w-3" />
+              {record.understanding.temporal_intent.mode}
+            </span>
+
             <span className="rounded-full border border-slate-700 bg-obsidian-950 px-2.5 py-0.5 font-mono text-[11px] text-slate-300">
               {(record.confidence * 100).toFixed(0)}% confidence
             </span>
           </div>
 
-          <span className="font-mono text-xs text-slate-500">
-            {record.id}
-          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleCopyBrief()}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-obsidian-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 hover:text-white"
+            >
+              {copied ? (
+                <Check className="h-3 w-3 text-emerald-400" />
+              ) : (
+                <Copy className="h-3 w-3" />
+              )}
+              {copied ? 'Copied' : 'Copy Brief'}
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-obsidian-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:border-slate-500 hover:text-white"
+            >
+              <Download className="h-3 w-3" />
+              Export JSON
+            </button>
+          </div>
         </div>
 
         <h3 className="mt-4 text-sm font-semibold text-cyan-300">
@@ -127,7 +186,7 @@ export function AnswerPanel({ record, onFollowUpClick }: AnswerPanelProps) {
       </div>
 
       {record.changes_detected.length > 0 && (
-        <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5">
+        <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
           <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
             <GitCompare className="h-4 w-4 text-violet-400" />
             <span>Detected Historical Changes ({record.changes_detected.length})</span>
@@ -162,7 +221,7 @@ export function AnswerPanel({ record, onFollowUpClick }: AnswerPanelProps) {
 
       {record.evidence.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             Retrieved Evidence &amp; Provenance ({record.evidence.length})
           </h3>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
@@ -174,7 +233,7 @@ export function AnswerPanel({ record, onFollowUpClick }: AnswerPanelProps) {
       )}
 
       {record.follow_up_questions.length > 0 && (
-        <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/70 p-4">
+        <div className="rounded-xl border border-slate-800/90 bg-obsidian-900/75 p-4">
           <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
             <HelpCircle className="h-3.5 w-3.5 text-cyan-400" />
             <span>Suggested Follow-Up Questions</span>
