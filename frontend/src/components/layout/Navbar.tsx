@@ -1,4 +1,4 @@
-import { Globe, Menu, RefreshCw } from 'lucide-react';
+import { Command, Globe, Menu, RefreshCw } from 'lucide-react';
 import type { HealthResponse } from '../../types/health';
 
 interface NavbarProps {
@@ -8,6 +8,7 @@ interface NavbarProps {
   healthLoading: boolean;
   onRefreshHealth: () => void;
   onOpenSidebar: () => void;
+  onOpenQuickJump?: () => void;
 }
 
 export function Navbar({
@@ -17,6 +18,7 @@ export function Navbar({
   healthLoading,
   onRefreshHealth,
   onOpenSidebar,
+  onOpenQuickJump,
 }: NavbarProps) {
   const isBackendHealthy = health?.status === 'ok';
 
@@ -43,6 +45,21 @@ export function Navbar({
         </div>
 
         <div className="flex items-center gap-2.5">
+          {onOpenQuickJump && (
+            <button
+              type="button"
+              onClick={onOpenQuickJump}
+              className="hidden items-center gap-2 rounded-lg border border-slate-800 bg-obsidian-900/90 px-2.5 py-1 text-xs text-slate-400 transition hover:border-slate-700 hover:text-slate-200 md:inline-flex"
+              title="Quick jump (Ctrl+K)"
+            >
+              <Command className="h-3 w-3 text-cyan-400" />
+              <span>Quick Jump</span>
+              <kbd className="rounded bg-obsidian-950 px-1.5 py-0.5 font-mono text-[10px] text-slate-500">
+                Ctrl+K
+              </kbd>
+            </button>
+          )}
+
           <span className="hidden items-center gap-1.5 rounded-lg border border-slate-800 bg-obsidian-900/90 px-2.5 py-1 font-mono text-[11px] text-slate-400 md:inline-flex">
             <Globe className="h-3 w-3 text-cyan-400" />
             UTC

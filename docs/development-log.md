@@ -37,6 +37,15 @@
 ### Pending Next
 - Live cloud/target-environment deployment & live Neo4j integration verification once target Neo4j instance is running.
 
+## 2026-12-25 — Frontend Feature & UX Enhancements
+
+### Completed
+- Added `CommandPalette` (`Ctrl+K` / Quick Jump button) in `Navbar.tsx` and `MainLayout.tsx` for rapid keyboard navigation across all 8 workspace views.
+- Added `temporalService.ts` and `types/temporal.ts` wiring Phase 4 `/api/temporal/entity/{id}/compare` directly into `KnowledgeGraphPage.tsx` alongside node search filtering.
+- Enhanced `DocumentsPage.tsx` with search/status filtering, batch **Process Pending**, and tabbed inspection (`Chunks`, `Entities`, `Relationships`, `Events`).
+- Enhanced `EvidencePage.tsx` with kind filter chips (`All`, `Relationships`, `Events`) and filtered JSON export, and `TimelinePage.tsx` with dynamic `event_type` filtering and UTC span indicator.
+- Added `FrontendEnhancements.test.tsx` (`4` new tests; total frontend suite `12` passed across `4` test files) and verified `tsc && vite build`.
+
 ## 2026-12-24 — Professional Forensic UI Polish & UX Enhancements
 
 ### Completed

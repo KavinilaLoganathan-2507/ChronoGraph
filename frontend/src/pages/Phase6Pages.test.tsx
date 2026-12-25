@@ -144,7 +144,7 @@ describe('Phase 6 Interactive Frontend Modules', () => {
     });
 
     // Trigger Process button
-    fireEvent.click(screen.getByRole('button', { name: /Process/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Process$/i }));
     await waitFor(() => {
       expect(
         screen.getByText("Document 'hr_transfers.csv' processed successfully."),

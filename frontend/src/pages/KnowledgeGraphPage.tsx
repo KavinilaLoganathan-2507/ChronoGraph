@@ -1,5 +1,12 @@
-import { Crosshair, Filter, Network, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  Crosshair,
+  Filter,
+  GitCompare,
+  Network,
+  RefreshCw,
+  Search,
+} from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingState } from '../components/common/LoadingState';
@@ -11,11 +18,13 @@ import {
   getEntityDetail,
   type GraphFilterParams,
 } from '../services/graphService';
+import { compareEntityPeriods } from '../services/temporalService';
 import type {
   EntityDetailResponse,
   GraphEdge,
   GraphNode,
 } from '../types/graph';
+import type { PeriodComparisonResponse } from '../types/temporal';
 import { formatUtcDate, getEntityColor } from '../utils/formatters';
 
 const ENTITY_TYPES = [
@@ -49,11 +58,18 @@ export function KnowledgeGraphPage() {
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [sourceDocument, setSourceDocument] = useState('');
+  const [nodeSearch, setNodeSearch] = useState('');
 
   const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
   const [selectedEdge, setSelectedEdge] = useState<GraphEdge | null>(null);
   const [entityHistory, setEntityHistory] =
     useState<EntityDetailResponse | null>(null);
+
+  const [compareTimeA, setCompareTimeA] = useState('2026-04-15');
+  const [compareTimeB, setCompareTimeB] = useState('2026-06-15');
+  const [comparison, setComparison] =
+    useState<PeriodComparisonResponse | null>(null);
+  const [comparing, setComparing] = useState(false);
 
   const loadGraph = useCallback(async (filters: GraphFilterParams = {}) => {
     setLoading(true);
@@ -75,11 +91,29 @@ export function KnowledgeGraphPage() {
     void loadGraph({});
   }, [loadGraph]);
 
+  const visibleNodes = useMemo(() => {
+    const q = nodeSearch.trim().toLowerCase();
+    if (!q) return nodes;
+    return nodes.filter(
+      (n) =>
+        n.name.toLowerCase().includes(q) ||
+        n.id.toLowerCase().includes(q) ||
+        n.entity_type.toLowerCase().includes(q),
+    );
+  }, [nodes, nodeSearch]);
+
+  const visibleEdges = useMemo(() => {
+    if (!nodeSearch.trim()) return edges;
+    const ids = new Set(visibleNodes.map((n) => n.id));
+    return edges.filter((e) => ids.has(e.source) && ids.has(e.target));
+  }, [edges, visibleNodes, nodeSearch]);
+
   async function handleFilterSubmit(e: FormEvent) {
     e.preventDefault();
     setSelectedNode(null);
     setSelectedEdge(null);
     setEntityHistory(null);
+    setComparison(null);
     await loadGraph({
       entity_type: entityType || undefined,
       rel_type: relType || undefined,
@@ -95,15 +129,18 @@ export function KnowledgeGraphPage() {
     setStartDate('');
     setEndDate('');
     setSourceDocument('');
+    setNodeSearch('');
     setSelectedNode(null);
     setSelectedEdge(null);
     setEntityHistory(null);
+    setComparison(null);
     await loadGraph({});
   }
 
   async function handleSelectNode(node: GraphNode) {
     setSelectedNode(node);
     setSelectedEdge(null);
+    setComparison(null);
     try {
       const detail = await getEntityDetail(node.id);
       setEntityHistory(detail);
@@ -116,6 +153,7 @@ export function KnowledgeGraphPage() {
     setSelectedEdge(edge);
     setSelectedNode(null);
     setEntityHistory(null);
+    setComparison(null);
   }
 
   async function handleFocusNeighborhood(entityId: string) {
@@ -132,15 +170,46 @@ export function KnowledgeGraphPage() {
     }
   }
 
+  async function handleComparePeriods() {
+    if (!selectedNode || !compareTimeA || !compareTimeB) return;
+    setComparing(true);
+    try {
+      const res = await compareEntityPeriods(
+        selectedNode.id,
+        compareTimeA,
+        compareTimeB,
+      );
+      setComparison(res);
+    } catch (err) {
+      setError(extractApiErrorMessage(err));
+    } finally {
+      setComparing(false);
+    }
+  }
+
   return (
     <div className="space-y-5">
       <form
         onSubmit={(e) => void handleFilterSubmit(e)}
-        className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-4"
+        className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-4"
       >
-        <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
-          <Filter className="h-3.5 w-3.5 text-cyan-400" />
-          <span>Temporal Graph Filters</span>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <Filter className="h-3.5 w-3.5 text-cyan-400" />
+            <span>Temporal Graph Filters</span>
+          </div>
+
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+            <input
+              type="text"
+              aria-label="Search visible graph nodes"
+              value={nodeSearch}
+              onChange={(e) => setNodeSearch(e.target.value)}
+              placeholder="Filter visible nodes by name..."
+              className="w-full rounded-lg border border-slate-700 bg-obsidian-950 py-1.5 pl-8 pr-3 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-cyan-500"
+            />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -200,7 +269,7 @@ export function KnowledgeGraphPage() {
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <p className="font-mono text-xs text-slate-400">
-            Showing {nodes.length} node(s) and {edges.length} temporal edge(s)
+            Showing {visibleNodes.length} node(s) and {visibleEdges.length} temporal edge(s)
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -255,7 +324,7 @@ export function KnowledgeGraphPage() {
 
       {loading ? (
         <LoadingState message="Loading Neo4j Temporal Knowledge Graph..." />
-      ) : nodes.length === 0 ? (
+      ) : visibleNodes.length === 0 ? (
         <EmptyState
           icon={<Network className="h-6 w-6" />}
           title="No graph nodes matched your filters"
@@ -265,14 +334,14 @@ export function KnowledgeGraphPage() {
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
           <div className="xl:col-span-8">
             <GraphCanvas
-              nodes={nodes}
-              edges={edges}
+              nodes={visibleNodes}
+              edges={visibleEdges}
               onSelectNode={(n) => void handleSelectNode(n)}
               onSelectEdge={handleSelectEdge}
             />
           </div>
 
-          <aside className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5 xl:col-span-4">
+          <aside className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5 xl:col-span-4">
             {selectedNode ? (
               <div className="space-y-4">
                 <div>
@@ -306,12 +375,63 @@ export function KnowledgeGraphPage() {
                   </button>
                 </div>
 
+                <div className="rounded-lg border border-slate-800 bg-obsidian-950/70 p-3">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-violet-300">
+                    <GitCompare className="h-3.5 w-3.5" />
+                    <span>Compare Two Dates (UTC)</span>
+                  </div>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <input
+                      type="date"
+                      aria-label="Comparison date A"
+                      value={compareTimeA}
+                      onChange={(e) => setCompareTimeA(e.target.value)}
+                      className="rounded border border-slate-700 bg-obsidian-900 px-2 py-1 text-[11px] text-slate-100 outline-none focus:border-cyan-500"
+                    />
+                    <input
+                      type="date"
+                      aria-label="Comparison date B"
+                      value={compareTimeB}
+                      onChange={(e) => setCompareTimeB(e.target.value)}
+                      className="rounded border border-slate-700 bg-obsidian-900 px-2 py-1 text-[11px] text-slate-100 outline-none focus:border-cyan-500"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={comparing}
+                    onClick={() => void handleComparePeriods()}
+                    className="mt-2 w-full rounded-lg border border-violet-500/40 bg-violet-500/15 py-1.5 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 disabled:opacity-50"
+                  >
+                    {comparing ? 'Comparing...' : 'Compare Periods'}
+                  </button>
+
+                  {comparison && (
+                    <div className="mt-2.5 space-y-1.5 border-t border-slate-800 pt-2 text-[11px] text-slate-300">
+                      <p className="font-medium text-slate-100">
+                        {comparison.summary}
+                      </p>
+                      {comparison.changes.map((ch, idx) => (
+                        <div
+                          key={`${ch.target_id}-${idx}`}
+                          className="rounded border border-slate-800 bg-obsidian-900 px-2 py-1"
+                        >
+                          <span className="font-mono text-[10px] text-violet-300">
+                            {ch.change_kind}
+                          </span>{' '}
+                          · {ch.target_name} ({ch.before_role ?? 'None'} →{' '}
+                          {ch.after_role ?? 'Ended'})
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {entityHistory && (
                   <div className="border-t border-slate-800 pt-3">
                     <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Historical Relationships ({entityHistory.relationships.length})
                     </h4>
-                    <ul className="mt-2 max-h-72 space-y-2 overflow-y-auto pr-1">
+                    <ul className="mt-2 max-h-60 space-y-2 overflow-y-auto pr-1">
                       {entityHistory.relationships.map((rel) => (
                         <li
                           key={rel.rel_id}
@@ -376,7 +496,7 @@ export function KnowledgeGraphPage() {
               <div className="flex h-full min-h-[220px] flex-col items-center justify-center text-center text-xs text-slate-400">
                 <Network className="mb-2 h-6 w-6 text-slate-500" />
                 <p>
-                  Select any node or relationship edge in the canvas to inspect temporal bounds and source evidence.
+                  Select any node or relationship edge in the canvas to inspect temporal bounds, compare dates, or review source evidence.
                 </p>
               </div>
             )}

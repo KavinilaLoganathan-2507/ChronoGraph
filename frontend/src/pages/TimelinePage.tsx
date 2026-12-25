@@ -1,5 +1,11 @@
 import { Clock, FileText, Filter, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+  type FormEvent,
+} from 'react';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingState } from '../components/common/LoadingState';
@@ -11,7 +17,7 @@ import {
   type TimelineFilterParams,
 } from '../services/timelineService';
 import type { EntityNode, TimelineEvent } from '../types/graph';
-import { formatUtcDate } from '../utils/formatters';
+import { formatShortDate, formatUtcDate } from '../utils/formatters';
 
 export function TimelinePage() {
   const [events, setEvents] = useState<TimelineEvent[]>([]);
@@ -23,6 +29,7 @@ export function TimelinePage() {
   const [error, setError] = useState<string | null>(null);
 
   const [entityId, setEntityId] = useState('');
+  const [eventTypeFilter, setEventTypeFilter] = useState('');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
 
@@ -48,6 +55,16 @@ export function TimelinePage() {
       .catch(() => setEntities([]));
   }, [loadTimeline]);
 
+  const eventTypes = useMemo(
+    () => Array.from(new Set(events.map((e) => e.event_type))).sort(),
+    [events],
+  );
+
+  const visibleEvents = useMemo(() => {
+    if (!eventTypeFilter) return events;
+    return events.filter((e) => e.event_type === eventTypeFilter);
+  }, [events, eventTypeFilter]);
+
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     await loadTimeline({
@@ -59,6 +76,7 @@ export function TimelinePage() {
 
   async function handleReset() {
     setEntityId('');
+    setEventTypeFilter('');
     setStartDate('');
     setEndDate('');
     await loadTimeline({});
@@ -68,14 +86,14 @@ export function TimelinePage() {
     <div className="space-y-5">
       <form
         onSubmit={(e) => void handleSubmit(e)}
-        className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-4"
+        className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-4"
       >
         <div className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
           <Filter className="h-3.5 w-3.5 text-cyan-400" />
           <span>Chronological Event Filters (UTC)</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <select
             aria-label="Filter timeline by entity"
             value={entityId}
@@ -86,6 +104,20 @@ export function TimelinePage() {
             {entities.map((ent) => (
               <option key={ent.id} value={ent.id}>
                 {ent.name} ({ent.entity_type})
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter timeline by event type"
+            value={eventTypeFilter}
+            onChange={(e) => setEventTypeFilter(e.target.value)}
+            className="rounded-lg border border-slate-700 bg-obsidian-950 px-3 py-2 text-xs text-slate-100 outline-none focus:border-cyan-500"
+          >
+            <option value="">All Event Types</option>
+            {eventTypes.map((et) => (
+              <option key={et} value={et}>
+                {et}
               </option>
             ))}
           </select>
@@ -107,10 +139,16 @@ export function TimelinePage() {
           />
         </div>
 
-        <div className="mt-3 flex items-center justify-between">
-          <p className="font-mono text-xs text-slate-400">
-            {events.length} chronological event(s)
-          </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-slate-400">
+            <span>{visibleEvents.length} chronological event(s)</span>
+            {visibleEvents.length > 0 && (
+              <span className="text-cyan-400">
+                Span: {formatShortDate(visibleEvents[0].event_time)} →{' '}
+                {formatShortDate(visibleEvents[visibleEvents.length - 1].event_time)}
+              </span>
+            )}
+          </div>
           <div className="flex gap-2">
             <button
               type="button"
@@ -140,7 +178,7 @@ export function TimelinePage() {
 
       {loading ? (
         <LoadingState message="Reconstructing chronological UTC timeline..." />
-      ) : events.length === 0 ? (
+      ) : visibleEvents.length === 0 ? (
         <EmptyState
           icon={<Clock className="h-6 w-6" />}
           title="No timeline events matched"
@@ -150,13 +188,13 @@ export function TimelinePage() {
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
           <div className="xl:col-span-8">
             <TimelineView
-              events={events}
+              events={visibleEvents}
               selectedEventId={selectedEvent?.id ?? null}
               onSelectEvent={setSelectedEvent}
             />
           </div>
 
-          <aside className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-5 xl:col-span-4">
+          <aside className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5 xl:col-span-4">
             {selectedEvent ? (
               <div className="space-y-3 text-xs">
                 <span className="rounded-full border border-violet-500/30 bg-violet-500/10 px-2.5 py-0.5 font-mono text-violet-300">
