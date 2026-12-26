@@ -1,4 +1,11 @@
-import { ExternalLink, Settings } from 'lucide-react';
+import {
+  Bot,
+  Database,
+  ExternalLink,
+  Server,
+  Settings,
+  ShieldCheck,
+} from 'lucide-react';
 import { useOutletContext } from 'react-router-dom';
 import type { LayoutOutletContext } from '../layouts/MainLayout';
 
@@ -7,7 +14,7 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-6">
+      <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-6">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-slate-700 bg-obsidian-800 text-cyan-400">
@@ -34,7 +41,7 @@ export function SettingsPage() {
           </a>
         </div>
 
-        <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <dl className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-slate-800 bg-obsidian-950/70 p-4">
             <dt className="text-xs uppercase tracking-wider text-slate-400">
               Service Name
@@ -68,6 +75,62 @@ export function SettingsPage() {
             </dd>
           </div>
         </dl>
+      </div>
+
+      {health && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+              <Server className="h-4 w-4 text-cyan-400" />
+              <span>API Core</span>
+            </div>
+            <p className="mt-2 font-mono text-xs text-cyan-300">
+              {health.components.api.status}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {health.components.api.detail}
+            </p>
+          </div>
+
+          <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+              <Database className="h-4 w-4 text-blue-400" />
+              <span>Neo4j Graph</span>
+            </div>
+            <p className="mt-2 font-mono text-xs text-blue-300">
+              {health.components.neo4j.status}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {health.components.neo4j.detail}
+            </p>
+          </div>
+
+          <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
+            <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+              <Bot className="h-4 w-4 text-violet-400" />
+              <span>LLM Synthesis</span>
+            </div>
+            <p className="mt-2 font-mono text-xs text-violet-300">
+              {health.components.llm_provider.status}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">
+              {health.components.llm_provider.detail}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-5">
+        <div className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+          <ShieldCheck className="h-4 w-4 text-emerald-400" />
+          <span>Forensic Integrity &amp; Temporal Guardrails</span>
+        </div>
+        <ul className="mt-3 grid grid-cols-1 gap-2 text-xs text-slate-400 sm:grid-cols-2">
+          <li>• Strict separation of valid_from, valid_to, event_time, and recorded_at in UTC.</li>
+          <li>• Parameterized Neo4j Cypher queries only; no arbitrary LLM-generated queries executed.</li>
+          <li>• Conservative entity resolution prevents case/whitespace duplication.</li>
+          <li>• Non-destructive historical relationships preserved across organizational transitions.</li>
+        </ul>
       </div>
     </div>
   );

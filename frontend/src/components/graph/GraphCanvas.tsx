@@ -15,6 +15,8 @@ import { getEntityColor } from '../../utils/formatters';
 interface GraphCanvasProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
+  selectedNodeId?: string | null;
+  selectedEdgeId?: string | null;
   onSelectNode?: (node: GraphNode) => void;
   onSelectEdge?: (edge: GraphEdge) => void;
 }
@@ -31,6 +33,8 @@ const LANE_ORDER = [
 export function GraphCanvas({
   nodes,
   edges,
+  selectedNodeId,
+  selectedEdgeId,
   onSelectNode,
   onSelectEdge,
 }: GraphCanvasProps) {
@@ -52,6 +56,7 @@ export function GraphCanvas({
       const group = grouped[lane] ?? [];
       group.forEach((item, rowIdx) => {
         const colors = getEntityColor(item.entity_type);
+        const isSelected = selectedNodeId === item.id;
         positionedNodes.push({
           id: item.id,
           position: {
@@ -71,13 +76,15 @@ export function GraphCanvas({
             ),
           },
           style: {
-            background: '#0b1120',
+            background: isSelected ? '#10182b' : '#0b1120',
             color: '#f1f5f9',
-            border: `1.5px solid ${colors.hex}`,
+            border: `${isSelected ? '2px' : '1.5px'} solid ${colors.hex}`,
             borderRadius: '10px',
             padding: '8px 12px',
             minWidth: 185,
-            boxShadow: `0 0 0 1px rgba(15, 23, 42, 0.4)`,
+            boxShadow: isSelected
+              ? `0 0 18px rgba(6, 182, 212, 0.35)`
+              : `0 0 0 1px rgba(15, 23, 42, 0.4)`,
           },
         });
       });
@@ -85,38 +92,39 @@ export function GraphCanvas({
 
     const mappedEdges: Edge[] = edges.map((edge) => {
       const active = !edge.valid_to;
+      const isSelected = selectedEdgeId === edge.rel_id;
       return {
         id: edge.rel_id,
         source: edge.source,
         target: edge.target,
         label: edge.role ? `${edge.rel_type} (${edge.role})` : edge.rel_type,
-        animated: active,
+        animated: active || isSelected,
         markerEnd: {
           type: MarkerType.ArrowClosed,
-          color: active ? '#06b6d4' : '#64748b',
+          color: isSelected ? '#a78bfa' : active ? '#06b6d4' : '#64748b',
         },
         style: {
-          stroke: active ? '#06b6d4' : '#64748b',
-          strokeWidth: active ? 2 : 1.4,
+          stroke: isSelected ? '#a78bfa' : active ? '#06b6d4' : '#64748b',
+          strokeWidth: isSelected ? 2.8 : active ? 2 : 1.4,
           strokeDasharray: active ? undefined : '5 4',
         },
         labelStyle: {
-          fill: '#cbd5e1',
+          fill: isSelected ? '#f8fafc' : '#cbd5e1',
           fontSize: 10,
-          fontWeight: 500,
+          fontWeight: isSelected ? 700 : 500,
         },
         labelBgStyle: {
           fill: '#060a14',
-          fillOpacity: 0.85,
+          fillOpacity: 0.9,
         },
       };
     });
 
     return { flowNodes: positionedNodes, flowEdges: mappedEdges };
-  }, [nodes, edges]);
+  }, [nodes, edges, selectedNodeId, selectedEdgeId]);
 
   return (
-    <div className="h-[540px] w-full overflow-hidden rounded-xl border border-slate-800/80 bg-obsidian-950">
+    <div className="h-[540px] w-full overflow-hidden rounded-xl border border-slate-800/90 bg-obsidian-950">
       <ReactFlow
         nodes={flowNodes}
         edges={flowEdges}

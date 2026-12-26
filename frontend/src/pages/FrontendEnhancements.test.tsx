@@ -5,11 +5,14 @@ import * as dashboardService from '../services/dashboardService';
 import * as documentService from '../services/documentService';
 import * as graphService from '../services/graphService';
 import * as healthService from '../services/healthService';
+import * as investigationService from '../services/investigationService';
 import * as temporalService from '../services/temporalService';
 import * as timelineService from '../services/timelineService';
 import { DocumentsPage } from './DocumentsPage';
 import { EvidencePage } from './EvidencePage';
+import { InvestigationsPage } from './InvestigationsPage';
 import { KnowledgeGraphPage } from './KnowledgeGraphPage';
+import { ProcessingPage } from './ProcessingPage';
 
 describe('Frontend Enhancements', () => {
   beforeEach(() => {
@@ -329,5 +332,99 @@ describe('Frontend Enhancements', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Events (1)' }));
     expect(screen.queryByText('Transferred to IT.')).not.toBeInTheDocument();
     expect(screen.getByText('Transfer event passage.')).toBeInTheDocument();
+  });
+
+  it('displays queue KPIs on ProcessingPage and filters Investigation history', async () => {
+    vi.spyOn(documentService, 'listDocuments').mockResolvedValue({
+      items: [
+        {
+          id: 'doc_a',
+          filename: 'a.csv',
+          doc_type: 'csv',
+          size_bytes: 100,
+          sha256: 'a',
+          source_system: 'HRIS',
+          status: 'completed',
+          uploaded_at: '2026-12-26T10:00:00Z',
+          chunk_count: 1,
+          entity_count: 2,
+          relationship_count: 1,
+          event_count: 1,
+          graph_persisted: true,
+        },
+      ],
+      total: 1,
+    });
+    vi.spyOn(documentService, 'getDocumentDetail').mockResolvedValue({
+      id: 'doc_a',
+      filename: 'a.csv',
+      doc_type: 'csv',
+      size_bytes: 100,
+      sha256: 'a',
+      source_system: 'HRIS',
+      status: 'completed',
+      uploaded_at: '2026-12-26T10:00:00Z',
+      page_count: 1,
+      row_count: 1,
+      chunk_count: 1,
+      entity_count: 2,
+      relationship_count: 1,
+      event_count: 1,
+      graph_persisted: true,
+      extractor_mode: 'deterministic',
+      processing_logs: ['OK'],
+      chunks: [],
+      extracted_entities: [],
+      extracted_relationships: [],
+      extracted_events: [],
+      conflicts: [],
+    });
+
+    const { unmount } = render(<ProcessingPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Queue Total')).toBeInTheDocument();
+    });
+    unmount();
+
+    vi.spyOn(investigationService, 'listInvestigations').mockResolvedValue({
+      items: [
+        {
+          id: 'inv_1',
+          question: 'What happened in Security Operations in Q1?',
+          created_at: '2026-12-26T10:00:00Z',
+          status: 'completed',
+          answer_mode: 'deterministic_grounded',
+          confidence: 0.95,
+          evidence_count: 2,
+          source_documents: ['doc_exec'],
+        },
+        {
+          id: 'inv_2',
+          question: 'Who accessed Forensic Vault in February?',
+          created_at: '2026-12-26T10:05:00Z',
+          status: 'completed',
+          answer_mode: 'deterministic_grounded',
+          confidence: 0.99,
+          evidence_count: 1,
+          source_documents: ['doc_iam'],
+        },
+      ],
+      total: 2,
+    });
+
+    render(<InvestigationsPage />);
+    await waitFor(() => {
+      expect(screen.getByText('Saved Investigations (2)')).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByLabelText('Filter saved investigations'), {
+      target: { value: 'February' },
+    });
+    expect(
+      screen.queryByText('What happened in Security Operations in Q1?'),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByText('Who accessed Forensic Vault in February?'),
+    ).toBeInTheDocument();
   });
 });

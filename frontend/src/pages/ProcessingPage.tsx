@@ -1,9 +1,12 @@
 import { Cpu, Play, RefreshCw } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingState } from '../components/common/LoadingState';
-import { ProcessingStatus } from '../components/documents/ProcessingStatus';
+import {
+  ProcessingStatus,
+  StatusBadge,
+} from '../components/documents/ProcessingStatus';
 import { extractApiErrorMessage } from '../services/api';
 import {
   getDocumentDetail,
@@ -42,6 +45,16 @@ export function ProcessingPage() {
     void loadAll();
   }, [loadAll]);
 
+  const queueStats = useMemo(
+    () => ({
+      total: summaries.length,
+      completed: summaries.filter((s) => s.status === 'completed').length,
+      pending: summaries.filter((s) => s.status === 'uploaded').length,
+      failed: summaries.filter((s) => s.status === 'failed').length,
+    }),
+    [summaries],
+  );
+
   async function handleSelect(docId: string) {
     setError(null);
     try {
@@ -75,7 +88,7 @@ export function ProcessingPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-300">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
             10-Stage Ingestion &amp; Extraction Monitor
           </h2>
           <p className="text-xs text-slate-400">
@@ -91,6 +104,43 @@ export function ProcessingPage() {
           Refresh
         </button>
       </div>
+
+      {summaries.length > 0 && (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">
+              Queue Total
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold text-slate-100">
+              {queueStats.total}
+            </p>
+          </div>
+          <div className="forensic-card rounded-xl border border-emerald-500/20 bg-obsidian-900/85 px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">
+              Completed
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold text-emerald-300">
+              {queueStats.completed}
+            </p>
+          </div>
+          <div className="forensic-card rounded-xl border border-blue-500/20 bg-obsidian-900/85 px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">
+              Pending
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold text-blue-300">
+              {queueStats.pending}
+            </p>
+          </div>
+          <div className="forensic-card rounded-xl border border-rose-500/20 bg-obsidian-900/85 px-4 py-3">
+            <p className="text-[11px] uppercase tracking-wider text-slate-400">
+              Failed
+            </p>
+            <p className="mt-1 font-mono text-lg font-semibold text-rose-300">
+              {queueStats.failed}
+            </p>
+          </div>
+        </div>
+      )}
 
       {error && (
         <ErrorMessage
@@ -114,21 +164,19 @@ export function ProcessingPage() {
                 key={item.id}
                 type="button"
                 onClick={() => void handleSelect(item.id)}
-                className={`w-full rounded-xl border p-3.5 text-left transition ${
+                className={`forensic-card w-full rounded-xl border p-3.5 text-left transition ${
                   selected?.id === item.id
                     ? 'border-cyan-500/50 bg-cyan-500/10'
-                    : 'border-slate-800/80 bg-obsidian-900/80 hover:border-slate-700'
+                    : 'border-slate-800/90 bg-obsidian-900/85 hover:border-slate-700'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="truncate text-sm font-medium text-slate-100">
                     {item.filename}
                   </span>
-                  <span className="font-mono text-[11px] uppercase text-cyan-300">
-                    {item.status}
-                  </span>
+                  <StatusBadge status={item.status} />
                 </div>
-                <p className="mt-1 font-mono text-[11px] text-slate-400">
+                <p className="mt-1.5 font-mono text-[11px] text-slate-400">
                   {item.entity_count} entities · {item.relationship_count} rels ·{' '}
                   {item.event_count} events
                 </p>

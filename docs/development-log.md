@@ -37,6 +37,15 @@
 ### Pending Next
 - Live cloud/target-environment deployment & live Neo4j integration verification once target Neo4j instance is running.
 
+## 2026-12-26 — React Flow Dark Controls, Processing KPIs & Settings Diagnostics
+
+### Completed
+- Styled React Flow `<Controls />` to match the dark obsidian palette (`frontend/src/index.css`) and added selected node/edge highlight glow (`GraphCanvas.tsx`, `KnowledgeGraphPage.tsx`).
+- Added queue KPI summary cards (`Queue Total`, `Completed`, `Pending`, `Failed`) and status badges to `ProcessingPage.tsx`.
+- Added saved investigation history search filtering to `InvestigationsPage.tsx`.
+- Expanded `SettingsPage.tsx` with live subsystem diagnostic cards (`API Core`, `Neo4j Graph`, `LLM Synthesis`) and forensic guardrail notes.
+- Added test coverage in `FrontendEnhancements.test.tsx` (`13` tests passing across `4` test files) and verified `tsc && vite build`.
+
 ## 2026-12-25 — Frontend Feature & UX Enhancements
 
 ### Completed

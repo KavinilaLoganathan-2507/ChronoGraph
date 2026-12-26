@@ -1,5 +1,5 @@
 import { History, Search } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { EmptyState } from '../components/common/EmptyState';
 import { ErrorMessage } from '../components/common/ErrorMessage';
 import { LoadingState } from '../components/common/LoadingState';
@@ -22,6 +22,7 @@ export function InvestigationsPage() {
     null,
   );
   const [history, setHistory] = useState<InvestigationSummary[]>([]);
+  const [historyFilter, setHistoryFilter] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,6 +38,14 @@ export function InvestigationsPage() {
   useEffect(() => {
     void loadHistory();
   }, [loadHistory]);
+
+  const filteredHistory = useMemo(() => {
+    const q = historyFilter.trim().toLowerCase();
+    if (!q) return history;
+    return history.filter((item) =>
+      item.question.toLowerCase().includes(q),
+    );
+  }, [history, historyFilter]);
 
   async function handleQuery(
     question: string,
@@ -99,19 +108,35 @@ export function InvestigationsPage() {
         )}
       </div>
 
-      <aside className="rounded-xl border border-slate-800/80 bg-obsidian-900/80 p-4 xl:col-span-3">
+      <aside className="forensic-card rounded-xl border border-slate-800/90 bg-obsidian-900/85 p-4 xl:col-span-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
           <History className="h-3.5 w-3.5 text-cyan-400" />
           <span>Saved Investigations ({history.length})</span>
         </div>
 
-        {history.length === 0 ? (
+        {history.length > 0 && (
+          <div className="relative mt-3">
+            <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-slate-500" />
+            <input
+              type="text"
+              aria-label="Filter saved investigations"
+              value={historyFilter}
+              onChange={(e) => setHistoryFilter(e.target.value)}
+              placeholder="Filter past questions..."
+              className="w-full rounded-lg border border-slate-700 bg-obsidian-950 py-1.5 pl-8 pr-2.5 text-xs text-slate-100 placeholder-slate-500 outline-none focus:border-cyan-500"
+            />
+          </div>
+        )}
+
+        {filteredHistory.length === 0 ? (
           <p className="mt-4 text-xs text-slate-500">
-            No saved investigations yet.
+            {history.length === 0
+              ? 'No saved investigations yet.'
+              : 'No saved investigations match your filter.'}
           </p>
         ) : (
-          <ul className="mt-3 space-y-2">
-            {history.map((item) => (
+          <ul className="mt-3 max-h-[540px] space-y-2 overflow-y-auto pr-1">
+            {filteredHistory.map((item) => (
               <li key={item.id}>
                 <button
                   type="button"

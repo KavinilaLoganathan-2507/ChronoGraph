@@ -336,6 +336,8 @@ export function KnowledgeGraphPage() {
             <GraphCanvas
               nodes={visibleNodes}
               edges={visibleEdges}
+              selectedNodeId={selectedNode?.id ?? null}
+              selectedEdgeId={selectedEdge?.rel_id ?? null}
               onSelectNode={(n) => void handleSelectNode(n)}
               onSelectEdge={handleSelectEdge}
             />
